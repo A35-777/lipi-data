@@ -1,4 +1,4 @@
-[build-system]
+﻿[build-system]
 requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
@@ -8,7 +8,7 @@ version = "4.0.0"
 description = "Gen 4 Flagship offline cross-language retrieval & reasoning engine: Hybrid BM25 + NumPy LSA/SVD + RRF, Entity Knowledge Graph, Multi-Table Auto-JOIN, Multi-Hop Planner, and Conflict Verifier."
 readme = "README.md"
 requires-python = ">=3.9"
-license = "MIT"
+license = "Apache-2.0"
 authors = [{ name = "Arin Goel" }]
 dependencies = [
   "lipi-data>=4.0.0",

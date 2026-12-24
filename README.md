@@ -90,4 +90,4 @@ Compare **`MINI 4.0.2`**, **`BASE 4.0.0`**, and **`TURBO 4.0.0`** side-by-side o
 
 ## License
 
-MIT License — Copyright (c) 2026 Arin Goel (`A35-777`).
+Apache License 2.0 — Copyright 2026 Arin Goel (`A35-777`). See [LICENSE](LICENSE) for full terms.
