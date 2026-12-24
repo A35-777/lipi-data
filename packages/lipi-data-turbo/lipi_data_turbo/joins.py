@@ -1,0 +1,103 @@
+"""
+lipi-data-turbo (Gen 4 Flagship) — Multi-Table Relational CSV Auto-JOIN Engine.
+Automatically detects shared foreign keys across CSV tables (e.g. `customer`,
+`customer_id`, `sku`, `invoice_id`) and executes real relational LEFT JOINs
+before running `AdvancedTableAnalyzer` (`SUM`, `MAX`, `MIN`, `AVG`, `COUNT`,
+`WHERE`, `GROUP BY`).
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+from typing import Dict, List, Optional, Tuple
+
+from lipi_data.analytics import AdvancedTableAnalyzer, TableResult
+from lipi_data_mini.nlp import ParsedQuery, tokenize
+
+
+def _rows_to_csv(columns: List[str], rows: List[Dict[str, str]]) -> str:
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=columns)
+    writer.writeheader()
+    writer.writerows(rows)
+    return buf.getvalue()
+
+
+class MultiTableEngine:
+    """Stores multiple named CSV tables and automatically joins them when a query spans tables."""
+
+    def __init__(self) -> None:
+        self.tables: Dict[str, AdvancedTableAnalyzer] = {}
+
+    def add_table(self, csv_text: str, name: str) -> AdvancedTableAnalyzer:
+        ta = AdvancedTableAnalyzer(csv_text, name=name)
+        self.tables[name] = ta
+        return ta
+
+    def _find_join_pairs(self) -> List[Tuple[str, str, str]]:
+        """Return (left_name, right_name, shared_key_col) for all joinable table pairs."""
+        names = list(self.tables.keys())
+        pairs: List[Tuple[str, str, str]] = []
+        for i in range(len(names)):
+            for j in range(i + 1, len(names)):
+                ln, rn = names[i], names[j]
+                lcols = {c.lower(): c for c in self.tables[ln].columns}
+                rcols = {c.lower(): c for c in self.tables[rn].columns}
+                shared = sorted(set(lcols.keys()) & set(rcols.keys()))
+                for sk in shared:
+                    pairs.append((ln, rn, lcols[sk]))
+        return pairs
+
+    def _build_joined_analyzer(self, left_name: str, right_name: str, join_key: str) -> AdvancedTableAnalyzer:
+        lt = self.tables[left_name]
+        rt = self.tables[right_name]
+        r_index: Dict[str, Dict[str, str]] = {}
+        r_key_col = next((c for c in rt.columns if c.lower() == join_key.lower()), join_key)
+        for rr in rt.rows:
+            k = str(rr.get(r_key_col, "")).strip().lower()
+            if k:
+                r_index[k] = rr
+
+        joined_cols = list(lt.columns)
+        extra_r_cols = [c for c in rt.columns if c.lower() != join_key.lower() and c not in joined_cols]
+        joined_cols.extend(extra_r_cols)
+
+        joined_rows: List[Dict[str, str]] = []
+        for lr in lt.rows:
+            k = str(lr.get(join_key, "")).strip().lower()
+            rr = r_index.get(k, {})
+            merged = dict(lr)
+            for c in extra_r_cols:
+                merged[c] = str(rr.get(c, ""))
+            joined_rows.append(merged)
+
+        j_name = f"{left_name} ⋈ {right_name} ON {join_key}"
+        return AdvancedTableAnalyzer(_rows_to_csv(joined_cols, joined_rows), name=j_name)
+
+    def answer(self, parsed: ParsedQuery) -> Optional[TableResult]:
+        if not self.tables:
+            return None
+        q_toks = set(parsed.expanded_terms + parsed.raw_nouns + tokenize(parsed.raw))
+
+        # 1. If 2+ tables exist and query mentions columns from BOTH tables, auto-JOIN first!
+        if len(self.tables) >= 2:
+            for ln, rn, jk in self._find_join_pairs():
+                lt_cols = {t for c in self.tables[ln].columns for t in tokenize(c)}
+                rt_cols = {t for c in self.tables[rn].columns for t in tokenize(c)}
+                # Require unique contribution from both tables
+                only_l = (lt_cols - rt_cols) & q_toks
+                only_r = (rt_cols - lt_cols) & q_toks
+                if only_l and only_r:
+                    joined = self._build_joined_analyzer(ln, rn, jk)
+                    tr = joined.answer(parsed)
+                    if tr is not None:
+                        tr.operation = f"JOIN({jk}) + {tr.operation}"
+                        return tr
+
+        # 2. Otherwise query individual tables
+        for ta in self.tables.values():
+            tr = ta.answer(parsed)
+            if tr is not None:
+                return tr
+        return None

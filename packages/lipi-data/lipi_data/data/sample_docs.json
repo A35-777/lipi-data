@@ -1,0 +1,122 @@
+[
+  {
+    "id": "DSP-2026-1222",
+    "category": "dispatch",
+    "title": "Yesterday's Dispatch Records",
+    "date": "2026-12-22",
+    "time_bucket": "yesterday",
+    "summary": "Total 420 bags dispatched across 3 trucks from Gurgaon Warehouse #2.",
+    "metrics": [
+      { "label": "Bags Dispatched", "value": "420" },
+      { "label": "Trucks Sent", "value": "3" },
+      { "label": "Top Route", "value": "Delhi NCR (240 bags)" }
+    ],
+    "details": "TRK-104: 180 bags (Cement Grade A) to Noida Depot. TRK-112: 140 bags (Polymer Resin) to Faridabad Plant. TRK-119: 100 bags (Packaging Rolls) to Manesar Hub. Zero transit delays reported.",
+    "tags": ["yesterday", "dispatch", "dispatch records", "records", "bags", "shipped", "trucks", "outbound", "kal", "nikle", "quantity", "total"]
+  },
+  {
+    "id": "INV-2026-1223",
+    "category": "inventory",
+    "title": "Current Inventory & Warehouse Stock",
+    "date": "2026-12-23",
+    "time_bucket": "today",
+    "summary": "1,845 units available on hand across 4 SKUs (92% fill rate, 1 low-stock alert).",
+    "metrics": [
+      { "label": "Total Stock", "value": "1,845 bags" },
+      { "label": "Warehouse Value", "value": "₹14.8L" },
+      { "label": "Low Stock SKU", "value": "Resin-B (65 bags)" }
+    ],
+    "details": "Cement Grade A: 860 bags. Polymer Resin-A: 520 bags. Packaging Rolls: 400 rolls. Polymer Resin-B: 65 bags (below reorder threshold of 100). Next restock scheduled for Dec 26.",
+    "tags": ["current", "inventory", "stock", "remaining", "warehouse", "goods", "available", "on hand", "maal", "bacha", "quantity", "total"]
+  },
+  {
+    "id": "REC-2026-1223",
+    "category": "receivables",
+    "title": "Outstanding Receivables & Overdue Payments",
+    "date": "2026-12-23",
+    "time_bucket": "current",
+    "summary": "₹6,42,500 pending across 4 customer invoices (2 overdue > 30 days).",
+    "metrics": [
+      { "label": "Total Pending", "value": "₹6,42,500" },
+      { "label": "Open Invoices", "value": "4" },
+      { "label": "Overdue >30d", "value": "₹3,85,000" }
+    ],
+    "details": "Shree Traders (INV-882): ₹2,45,000 — 42 days overdue. Bharat Builders (INV-894): ₹1,40,000 — 33 days overdue. Apex Infra (INV-910): ₹1,65,000 — due in 5 days. Metro Packaging (INV-917): ₹92,500 — due in 12 days.",
+    "tags": ["outstanding", "receivables", "payment", "payments", "unpaid", "overdue", "pending", "invoice", "invoices", "dues", "baaki", "collection"]
+  },
+  {
+    "id": "EXP-2026-1130",
+    "category": "expenses",
+    "title": "Previous Month's Expenses (November 2026)",
+    "date": "2026-11-30",
+    "time_bucket": "previous_month",
+    "summary": "Total operating expenses of ₹4,86,200 — down 4.2% compared to October.",
+    "metrics": [
+      { "label": "Total Spend", "value": "₹4,86,200" },
+      { "label": "Freight & Fuel", "value": "₹2,14,000" },
+      { "label": "Payroll & Labor", "value": "₹1,68,500" }
+    ],
+    "details": "Breakdown: Freight & Diesel ₹2,14,000 (44%), Warehouse Staff & Loading ₹1,68,500 (35%), Electricity & Utilities ₹52,700 (11%), Packaging Consumables ₹31,000 (6%), Maintenance & Misc ₹20,000 (4%).",
+    "tags": ["previous month", "last month", "november", "expenses", "spend", "cost", "ledger", "kharcha", "pichle", "mahine", "khoroch"]
+  },
+  {
+    "id": "DSP-2026-1223",
+    "category": "dispatch",
+    "title": "Today's Dispatch Schedule",
+    "date": "2026-12-23",
+    "time_bucket": "today",
+    "summary": "285 bags scheduled for outbound dispatch today (160 already loaded).",
+    "metrics": [
+      { "label": "Scheduled", "value": "285 bags" },
+      { "label": "Loaded", "value": "160 bags" },
+      { "label": "Remaining", "value": "125 bags" }
+    ],
+    "details": "Morning slot: 160 bags cleared gate at 09:40 AM for Ghaziabad. Afternoon slot: 125 bags staged at Bay 3 awaiting carrier pickup at 04:30 PM.",
+    "tags": ["today", "dispatch", "dispatch records", "bags", "schedule", "outbound", "aaj", "nikle"]
+  },
+  {
+    "id": "EXP-2026-1223",
+    "category": "expenses",
+    "title": "Current Month Expenses (December 2026 MTD)",
+    "date": "2026-12-23",
+    "time_bucket": "current_month",
+    "summary": "Month-to-date expenses stand at ₹3,72,800 through December 23.",
+    "metrics": [
+      { "label": "MTD Spend", "value": "₹3,72,800" },
+      { "label": "Budget Used", "value": "74.5%" },
+      { "label": "Projected EOM", "value": "₹5,02,000" }
+    ],
+    "details": "Major items so far: Freight & Diesel ₹1,62,400, Staff & Loading ₹1,31,000, Utilities ₹44,200, Equipment Repair ₹21,500, Admin & Misc ₹13,700.",
+    "tags": ["current month", "december", "this month", "expenses", "mtd", "spend", "budget", "kharcha", "mahine", "ledger"]
+  },
+  {
+    "id": "REC-2026-1220",
+    "category": "receivables",
+    "title": "Recent Payments Received (Last 7 Days)",
+    "date": "2026-12-20",
+    "time_bucket": "recent",
+    "summary": "₹4,15,000 collected via NEFT/RTGS from 3 enterprise accounts.",
+    "metrics": [
+      { "label": "Collected", "value": "₹4,15,000" },
+      { "label": "Accounts Paid", "value": "3" },
+      { "label": "Mode", "value": "NEFT / RTGS" }
+    ],
+    "details": "Kaveri Constructions: ₹1,95,000 (Dec 18). Northern Steel: ₹1,30,000 (Dec 19). Prime Logistics: ₹90,000 (Dec 20). All receipts reconciled with bank ledger.",
+    "tags": ["received", "collected", "payment", "payments", "paid", "receipt", "bank", "aaya"]
+  },
+  {
+    "id": "INV-2026-1219",
+    "category": "inventory",
+    "title": "Incoming Purchase Orders & Restock",
+    "date": "2026-12-19",
+    "time_bucket": "upcoming",
+    "summary": "500 bags of Polymer Resin-B and 200 Packaging Rolls confirmed in transit.",
+    "metrics": [
+      { "label": "Incoming POs", "value": "2" },
+      { "label": "Resin-B ETA", "value": "Dec 26" },
+      { "label": "Rolls ETA", "value": "Dec 28" }
+    ],
+    "details": "PO-4410 (Polymer Resin-B, 500 bags) dispatched from Panipat supplier. PO-4418 (Packaging Rolls, 200 rolls) awaiting final inspection slip.",
+    "tags": ["incoming", "purchase order", "po", "restock", "inventory", "stock", "transit", "warehouse", "maal"]
+  }
+]
