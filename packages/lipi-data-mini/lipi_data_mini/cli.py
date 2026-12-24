@@ -1,14 +1,15 @@
-"""CLI entrypoint for lipi-data-mini (Gen 4.1)."""
+"""CLI entrypoint for lipi-data-mini (Gen 4)."""
 
 import argparse
 import json
-from . import LipiDataMini
+from . import LipiDataMini, __version__
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="lipi-data-mini (Gen 4.1) — Fast Offline Cross-Language Retrieval & Extractive QA"
+        description=f"lipi-data-mini v{__version__} (Gen 4) — Fast Offline Cross-Language Retrieval & Extractive QA"
     )
+    parser.add_argument("--version", action="version", version=f"lipi-data-mini {__version__}")
     parser.add_argument("query", help="Query in Hindi, Hinglish, South Indian, regional script, or English")
     parser.add_argument("--script", default="auto", help="Variable script mode (auto, romanized, devanagari, tamil, telugu, kannada, malayalam, bengali, ...)")
     parser.add_argument("--json", action="store_true", help="Output structured JSON")

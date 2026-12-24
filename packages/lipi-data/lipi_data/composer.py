@@ -18,11 +18,22 @@ from lipi_data_mini.nlp import ParsedQuery
 
 
 def _money_to_float(raw: str) -> Optional[float]:
-    s = re.sub(r"[₹$,\s]|Rs\.?|INR|USD|EUR|€", "", raw, flags=re.IGNORECASE).strip()
+    s = re.sub(r"[₹$€£,\s]|Rs\.?|INR|USD|EUR|GBP", "", raw, flags=re.IGNORECASE).strip()
     try:
         return float(s)
     except ValueError:
         return None
+
+
+def _currency_symbol(raw: str) -> str:
+    r = raw.strip()
+    if r.startswith("$") or re.match(r"^USD", r, re.I):
+        return "$"
+    if r.startswith("€") or re.match(r"^EUR", r, re.I):
+        return "€"
+    if r.startswith("£") or re.match(r"^GBP", r, re.I):
+        return "£"
+    return "₹"
 
 
 @dataclass
@@ -68,23 +79,33 @@ def compose_rich_answer(
     # 1. Comparison query: e.g., "compare nov vs dec expenses" / "compare previous vs current month"
     is_compare = any(w in ql for w in ("compare", " vs ", "difference", "tulna", "antara", "comparison"))
     if is_compare and len(hits) >= 2:
-        items: List[Tuple[str, float, str]] = []
-        for _sc, _m, doc in hits[:4]:
+        items: List[Tuple[str, float, str, str]] = []
+        seen_ids = set()
+        for _sc, _m, doc in hits[:6]:
+            did = str(doc.get("id", ""))
+            if did and did in seen_ids:
+                continue
             m = MONEY_RE.search(doc.get("text", ""))
             if m:
                 val = _money_to_float(m.group(0))
                 if val is not None:
-                    items.append((doc.get("title", doc.get("id", "")), val, m.group(0)))
+                    seen_ids.add(did)
+                    items.append((doc.get("title", did), val, m.group(0), str(doc.get("category", "")).lower()))
+        # Prefer comparing two records from the same category when available
         if len(items) >= 2:
-            a_lbl, a_val, a_raw = items[0]
-            b_lbl, b_val, b_raw = items[1]
+            cat0 = items[0][3]
+            same_cat = [it for it in items if cat0 and it[3] == cat0]
+            pair = same_cat[:2] if len(same_cat) >= 2 else items[:2]
+            a_lbl, a_val, a_raw, _ = pair[0]
+            b_lbl, b_val, b_raw, _ = pair[1]
+            sym = _currency_symbol(a_raw)
             diff = a_val - b_val
             pct = (diff / b_val * 100.0) if b_val else 0.0
             sign = "+" if diff >= 0 else ""
             return RichAnswer(
                 found=True,
-                headline=f"{sign}₹{abs(diff):,.0f} ({sign}{pct:.1f}%)",
-                explanation=f"{a_lbl}: {a_raw} vs {b_lbl}: {b_raw} (delta: {sign}₹{abs(diff):,.0f}, {sign}{pct:.1f}%).",
+                headline=f"{sign}{sym}{abs(diff):,.0f} ({sign}{pct:.1f}%)",
+                explanation=f"{a_lbl}: {a_raw} vs {b_lbl}: {b_raw} (delta: {sign}{sym}{abs(diff):,.0f}, {sign}{pct:.1f}%).",
                 intent="compare",
                 confidence="HIGH",
                 score=90.0,
@@ -111,7 +132,7 @@ def compose_rich_answer(
         top_text = hits[0][2].get("text", "")
         # Extract "Name (ID): ₹Amount" or "Freight & Diesel ₹2,14,000 (44%)" style items
         for m in re.finditer(
-            r"([A-Z][A-Za-z0-9\s&-]{2,32}(?:\([^)]+\))?)\s*:?\s*((?:₹|Rs\.?|\$)\s?\d[\d,]*(?:\.\d+)?(?:\s*\(\d+(?:\.\d+)?%\))?)",
+            r"([A-Z][A-Za-z0-9\s&-]{2,32}(?:\([^)]+\))?)\s*:?\s*((?:₹|Rs\.?|INR|\$|€|£)\s?\d[\d,]*(?:\.\d+)?(?:\s*\(\d+(?:\.\d+)?%\))?)",
             top_text,
         ):
             item_lbl = m.group(1).strip().strip("-,.")

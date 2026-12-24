@@ -70,9 +70,9 @@ def clean_messy_text(text: str) -> str:
         lines.append(ln)
     s = "\n".join(lines)
 
-    # Fix broken currency spacing: 'Rs. 4 , 86 , 200' -> '₹4,86,200' (without eating adjacent numbers like '42 days')
+    # Fix broken currency spacing: 'Rs. 4 , 86 , 200' -> '₹4,86,200' (without corrupting 'inroad' or eating adjacent numbers!)
     s = re.sub(r"\bRs\s*\.\s*", "₹", s, flags=re.IGNORECASE)
-    s = re.sub(r"\bINR\s*", "₹", s, flags=re.IGNORECASE)
+    s = re.sub(r"\bINR(?=\s|\d)\s*", "₹", s, flags=re.IGNORECASE)
     s = _RE_SPACED_INR.sub(
         lambda m: "₹"
         + re.sub(r"\s+", "", m.group(1))
@@ -137,27 +137,30 @@ def load_file(path: Path) -> Tuple[List[Dict[str, Any]], Optional[str]]:
     if ext == ".pdf":
         from pypdf import PdfReader
 
-        reader = PdfReader(str(path))
-        for p_idx, page in enumerate(reader.pages, 1):
-            txt = (page.extract_text() or "").strip()
-            if not txt:
-                continue
-            parts = chunk_text(txt)
-            for c_idx, part in enumerate(parts):
-                chunks.append(
-                    {
-                        "id": f"{path.name}:p{p_idx}:c{c_idx}",
-                        "title": f"{path.name} — Page {p_idx}"
-                        + (f" (part {c_idx+1})" if len(parts) > 1 else ""),
-                        "category": "",
-                        "time_bucket": "",
-                        "file": path.name,
-                        "page": p_idx,
-                        "text": part,
-                    }
-                )
+        try:
+            reader = PdfReader(str(path))
+            for p_idx, page in enumerate(reader.pages, 1):
+                txt = (page.extract_text() or "").strip()
+                if not txt:
+                    continue
+                parts = chunk_text(txt)
+                for c_idx, part in enumerate(parts):
+                    chunks.append(
+                        {
+                            "id": f"{path.name}:p{p_idx}:c{c_idx}",
+                            "title": f"{path.name} — Page {p_idx}"
+                            + (f" (part {c_idx+1})" if len(parts) > 1 else ""),
+                            "category": "",
+                            "time_bucket": "",
+                            "file": path.name,
+                            "page": p_idx,
+                            "text": part,
+                        }
+                    )
+        except Exception as exc:
+            raise ValueError(f"Failed to read PDF '{path.name}': {exc}") from exc
     elif ext == ".csv":
-        raw_csv = path.read_text(encoding="utf-8", errors="ignore")
+        raw_csv = path.read_text(encoding="utf-8-sig", errors="ignore")
         preview = clean_messy_text(raw_csv[:2000].replace("\n", " | "))
         chunks.append(
             {
@@ -171,7 +174,10 @@ def load_file(path: Path) -> Tuple[List[Dict[str, Any]], Optional[str]]:
             }
         )
     elif ext == ".json":
-        data = json.loads(path.read_text(encoding="utf-8", errors="ignore"))
+        try:
+            data = json.loads(path.read_text(encoding="utf-8-sig", errors="ignore"))
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Malformed JSON file '{path.name}': {exc}") from exc
         if isinstance(data, list):
             for idx, item in enumerate(data):
                 if isinstance(item, dict):
@@ -206,7 +212,7 @@ def load_file(path: Path) -> Tuple[List[Dict[str, Any]], Optional[str]]:
                     }
                 )
     else:
-        raw = path.read_text(encoding="utf-8", errors="ignore").strip()
+        raw = path.read_text(encoding="utf-8-sig", errors="ignore").strip()
         parts = chunk_text(raw)
         for i, part in enumerate(parts):
             chunks.append(
@@ -235,6 +241,15 @@ class IndexCache:
                 self._data = json.loads(self.path.read_text(encoding="utf-8"))
             except Exception:
                 self._data = {}
+
+    def invalidate(self, path: Path) -> None:
+        key = str(path.resolve())
+        if key in self._data:
+            del self._data[key]
+            try:
+                self.path.write_text(json.dumps(self._data, ensure_ascii=False), encoding="utf-8")
+            except Exception:
+                pass
 
     def get_or_load(self, path: Path) -> Tuple[List[Dict[str, Any]], Optional[str], bool]:
         key = str(path.resolve())

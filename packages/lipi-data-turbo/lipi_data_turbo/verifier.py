@@ -13,11 +13,16 @@ from lipi_data_mini.analyzer import MONEY_RE
 
 
 def _to_float(raw: str) -> Optional[float]:
-    s = re.sub(r"[₹$,\s]|Rs\.?|INR|USD|EUR|€", "", raw, flags=re.IGNORECASE).strip()
+    s = re.sub(r"[₹$€£,\s]|Rs\.?|INR|USD|EUR|GBP", "", raw, flags=re.IGNORECASE).strip()
     try:
         return float(s)
     except ValueError:
         return None
+
+
+def _norm_span(text: str) -> str:
+    s = re.sub(r"(?:rs\.?|inr)", "₹", text.lower(), flags=re.IGNORECASE)
+    return re.sub(r"[,\s]+", "", s)
 
 
 @dataclass
@@ -116,12 +121,13 @@ def verify_answer(
             conflicts=conflicts,
         )
 
-    # Exact-span grounding: check headline digits/words appear inside top source text
+    # Exact-span grounding (currency/comma-normalized so '₹1,40,000' matches 'INR 140000')
     h_clean = re.sub(r"[,.;:\s]+$", "", headline).lower()
+    h_norm = _norm_span(h_clean)
     grounded = False
     for _sc, _m, doc in hits[:4]:
         corpus = f"{doc.get('title','')} {doc.get('text','')}".lower()
-        if h_clean in corpus:
+        if h_clean in corpus or (len(h_norm) >= 2 and h_norm in _norm_span(corpus)):
             grounded = True
             break
 
