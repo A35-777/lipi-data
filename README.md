@@ -82,6 +82,7 @@ Compare **`MINI 4.0.2`**, **`BASE 4.0.0`**, and **`TURBO 4.0.0`** side-by-side o
 
 ## Related Links
 
+- **Live Web Demo:** https://lipi-data.pages.dev
 - **`lipi` / `lipi-lid` (language & code-mix detector):** https://github.com/A35-777/lipi
 - **Hugging Face Weights:** https://huggingface.co/A35-777/Lipi_AI
 - **PyPI:** `lipi-data-mini` · `lipi-data` · `lipi-data-turbo`
