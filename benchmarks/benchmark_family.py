@@ -129,6 +129,9 @@ def bench(name: str, factory, rounds: int = 5) -> None:
 
 
 if __name__ == "__main__":
-    bench("MINI 4.0.2", lambda d: LipiDataMini(docs=d))
-    bench("BASE 4.0.0", lambda d: LipiData(docs=d))
-    bench("TURBO 4.0.0", lambda d: LipiDataTurbo(docs=d))
+    from lipi_data_mini import __version__ as v_mini
+    from lipi_data import __version__ as v_base
+    from lipi_data_turbo import __version__ as v_turbo
+    bench(f"MINI {v_mini}", lambda d: LipiDataMini(docs=d))
+    bench(f"BASE {v_base}", lambda d: LipiData(docs=d))
+    bench(f"TURBO {v_turbo}", lambda d: LipiDataTurbo(docs=d))

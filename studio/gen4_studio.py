@@ -1,9 +1,9 @@
 """
 Lipi Gen-4 Full-Family Studio — Native Windows x64 Desktop App
 Supports all three Gen 4 models side-by-side:
-  - lipi-data-mini  (v4.0.2) — Lightest & fastest (~22.8 KB wheel, ~0.7 ms)
-  - lipi-data       (v4.0.0) — Balanced phonetic + rich composer + SQL-like CSV
-  - lipi-data-turbo (v4.0.0) — Flagship hybrid BM25+LSA/RRF + verifier + Document Intelligence
+  - lipi-data-mini  (v4.0.2) — Lightest & fastest (~22.9 KB wheel, ~0.7 ms)
+  - lipi-data       (v4.0.1) — Balanced phonetic + rich composer + SQL-like CSV
+  - lipi-data-turbo (v4.0.1) — Flagship hybrid BM25+LSA/RRF + verifier + Document Intelligence
 
 100% Offline, On-Device, Zero LLM, Zero Cloud APIs.
 """
@@ -233,7 +233,7 @@ def _find_concepts_path() -> Optional[Path]:
 class Gen4FullFamilyStudio:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
-        self.root.title("Lipi Gen-4 Studio — mini 4.0.2 · base 4.0.0 · turbo 4.0.0 (Windows x64)")
+        self.root.title("Lipi Gen-4 Studio — mini 4.0.2 · base 4.0.1 · turbo 4.0.1 (Windows x64)")
         self.root.geometry("1340x860")
         self.root.minsize(1080, 700)
         self.root.configure(bg=BG)
@@ -308,8 +308,8 @@ class Gen4FullFamilyStudio:
         tk.Label(left_h, text=" लि ", font=("Segoe UI", 12, "bold"), fg=SKY, bg="#0F2540", padx=4, pady=2).pack(side="left", padx=(0, 10))
         tk.Label(left_h, text="Lipi Gen-4 Studio", font=("Segoe UI", 15, "bold"), fg=TEXT, bg=SIDEBAR).pack(side="left")
         tk.Label(left_h, text=" MINI 4.0.2 ", font=("Consolas", 8, "bold"), fg=EMERALD, bg="#064E3B", pady=3).pack(side="left", padx=(10, 4))
-        tk.Label(left_h, text=" BASE 4.0.0 ", font=("Consolas", 8, "bold"), fg=SKY, bg="#0C4A6E", pady=3).pack(side="left", padx=4)
-        tk.Label(left_h, text=" TURBO 4.0.0 ", font=("Consolas", 8, "bold"), fg=VIOLET, bg="#312E81", pady=3).pack(side="left", padx=4)
+        tk.Label(left_h, text=" BASE 4.0.1 ", font=("Consolas", 8, "bold"), fg=SKY, bg="#0C4A6E", pady=3).pack(side="left", padx=4)
+        tk.Label(left_h, text=" TURBO 4.0.1 ", font=("Consolas", 8, "bold"), fg=VIOLET, bg="#312E81", pady=3).pack(side="left", padx=4)
 
         right_h = tk.Frame(hdr, bg=SIDEBAR)
         right_h.pack(side="right")
@@ -396,8 +396,8 @@ class Gen4FullFamilyStudio:
         for key, label, col in [
             ("compare", "⚡ Compare All 3", AMBER),
             ("mini", "MINI 4.0.2", EMERALD),
-            ("base", "BASE 4.0.0", SKY),
-            ("turbo", "TURBO 4.0.0", VIOLET),
+            ("base", "BASE 4.0.1", SKY),
+            ("turbo", "TURBO 4.0.1", VIOLET),
         ]:
             b = tk.Button(
                 tier_bar, text=label, font=("Segoe UI", 9, "bold"),
@@ -454,8 +454,8 @@ class Gen4FullFamilyStudio:
         self.compare_cards: Dict[str, Dict[str, tk.Label]] = {}
         for col, (k, title, col_hex, sub) in enumerate([
             ("mini", "MINI  4.0.2  ·  LIGHTEST", EMERALD, "22.8 KB wheel · BM25 + SMS/OCR"),
-            ("base", "BASE  4.0.0  ·  BALANCED", SKY, "25.8 KB wheel · Phonetic + SQL CSV"),
-            ("turbo", "TURBO  4.0.0  ·  FLAGSHIP", VIOLET, "35.4 KB wheel · Hybrid RRF + Verifier"),
+            ("base", "BASE  4.0.1  ·  BALANCED", SKY, "Phonetic + SQL CSV + Rich Composer"),
+            ("turbo", "TURBO  4.0.1  ·  FLAGSHIP", VIOLET, "Hybrid RRF + Verifier + Doc Intelligence"),
         ]):
             card = tk.Frame(self.compare_frame, bg=CARD, padx=14, pady=12, highlightbackground=col_hex, highlightthickness=2)
             card.grid(row=0, column=col, sticky="nsew", padx=(0 if col == 0 else 5, 0 if col == 2 else 5))
@@ -554,7 +554,7 @@ class Gen4FullFamilyStudio:
         top.pack(fill="x", pady=(4, 10))
         tk.Label(
             top,
-            text="Warmed Head-to-Head Benchmark: MINI 4.0.2 vs BASE 4.0.0 vs TURBO 4.0.0 (33 Clean Multi-Script + 15 Messy OCR/SMS)",
+            text="Warmed Head-to-Head Benchmark: MINI 4.0.2 vs BASE 4.0.1 vs TURBO 4.0.1 (33 Clean Multi-Script + 15 Messy OCR/SMS)",
             font=("Segoe UI", 10, "bold"), fg=TEXT, bg=SURFACE, anchor="w",
         ).pack(side="left", fill="x", expand=True)
         self.run_bench_btn = tk.Button(
@@ -1020,8 +1020,8 @@ class Gen4FullFamilyStudio:
 
             rows = [
                 eval_tier("MINI  4.0.2", lambda ds: LipiDataMini(docs=ds, concepts_path=self.concepts_path)),
-                eval_tier("BASE  4.0.0", lambda ds: LipiData(docs=ds)),
-                eval_tier("TURBO 4.0.0", lambda ds: LipiDataTurbo(docs=ds)),
+                eval_tier("BASE  4.0.1", lambda ds: LipiData(docs=ds)),
+                eval_tier("TURBO 4.0.1", lambda ds: LipiDataTurbo(docs=ds)),
             ]
 
             def show():
