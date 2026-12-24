@@ -1,17 +1,17 @@
-﻿[build-system]
+[build-system]
 requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "lipi-data"
-version = "4.0.0"
+version = "4.0.1"
 description = "Gen 4 advanced offline cross-language retrieval, phonetic & variable-script NLP, PDF/CSV analytics, and structured zero-LLM QA powered by lipi-lid."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "Apache-2.0"
 authors = [{ name = "Arin Goel" }]
 dependencies = [
-  "lipi-data-mini>=4.0.0",
+  "lipi-data-mini>=4.0.2",
   "lipi-lid>=2.0.0",
   "numpy>=1.24.0",
   "pypdf>=4.0.0",

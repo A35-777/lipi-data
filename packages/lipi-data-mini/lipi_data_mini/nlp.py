@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
+_SCRIPT_RANGES_IAST = re.compile(r"[āīūṛṝḷṃṁḥṅñṭḍṇśṣĀĪŪṚṜḶṂṀḤṄÑṬḌṆŚṢ]")
+
 # Unicode script block ranges for variable-script detection
 SCRIPT_RANGES: List[Tuple[str, re.Pattern]] = [
     ("devanagari", re.compile(r"[\u0900-\u097F]")),
@@ -33,6 +35,7 @@ SUPPORTED_SCRIPTS = {
     "native",
     "mixed",
     "latin",
+    "iast",
     "devanagari",
     "bengali",
     "gurmukhi",
@@ -69,8 +72,8 @@ LANGUAGE_SCRIPTS: Dict[str, List[str]] = {
     "en": ["latin"],
 }
 
-# Agglutinative South-Indian & Romanized suffixes (longest first)
-_AGGLUTINATIVE_SUFFIXES = (
+# Agglutinative South-Indian native suffixes (longest first)
+_INDIC_AGGLUTINATIVE_SUFFIXES = (
     # Tamil native
     "ப்பட்டன", "ப்பட்டது", "வர்கள்", "களில்", "களுக்கு", "களின்", "ங்கள்", "க்கள்", "கள்", "க்கு", "இல்", "உடன்", "ஆக",
     # Telugu native
@@ -79,34 +82,39 @@ _AGGLUTINATIVE_SUFFIXES = (
     "ಲಾಗಿದೆ", "ಗಳನ್ನು", "ಗಳಲ್ಲಿ", "ಗಳಿಗೆ", "ಗಳು", "ಲ್ಲಿ", "ಗೆ", "ನ್ನು", "ದ",
     # Malayalam native
     "പ്പെടുന്നു", "കളിൽ", "കളുടെ", "കൾക്ക്", "കൾ", "യിൽ", "യ്ക്ക്", "ക്ക്", "ന്റെ",
-    # Romanized Dravidian / Hinglish case & plural endings
-    "ukal", "ugal", "ngal", "ulu", "lu", "gal", "kal", "oda", "la", "ku", "ki", "lo", "ge", "alli", "il",
 )
+# Safe Romanized Dravidian suffixes (avoid short 2-char endings like -ge/-il/-la/-ki/-ku that corrupt English words!)
+_ROMAN_AGGLUTINATIVE_SUFFIXES = ("ukal", "ugal", "ngal", "alli", "ulu")
 
-_ID_RE = re.compile(r"\b(?:[A-Z]{2,5}-\d{2,6}(?:-\d+)?|[A-Za-z]+-[A-Za-z0-9]+)\b")
+_ID_RE = re.compile(r"\b(?:[A-Z]{2,5}-\d{2,6}(?:-\d+)?|[A-Za-z0-9]+-[A-Z0-9])\b")
 
 
 def tokenize(text: str) -> List[str]:
-    """Unicode-safe tokenizer preserving all Indic scripts and ASCII words/digits."""
+    """Unicode-safe tokenizer preserving all Indic scripts and splitting underscores for CSV columns."""
     return [
         t
         for t in re.split(
-            r"[^\w\u0900-\u0DFF\u0600-\u06FF\u1C50-\u1C7F]+",
+            r"(?:_|[^\w\u0900-\u0DFF\u0600-\u06FF\u1C50-\u1C7F])+",
             text.lower(),
             flags=re.UNICODE,
         )
-        if t and t != "_"
+        if t
     ]
 
 
 def strip_agglutinative_suffix(word: str) -> str:
-    """Light stemmer for agglutinative South Indian suffixes & English plurals."""
+    """Light stemmer for agglutinative South Indian suffixes & English plurals without corrupting ASCII words."""
     if len(word) <= 3:
         return word
-    for suf in _AGGLUTINATIVE_SUFFIXES:
+    if not word.isascii():
+        for suf in _INDIC_AGGLUTINATIVE_SUFFIXES:
+            if word.endswith(suf) and len(word) - len(suf) >= 3:
+                return word[: -len(suf)]
+        return word
+    for suf in _ROMAN_AGGLUTINATIVE_SUFFIXES:
         if word.endswith(suf) and len(word) - len(suf) >= 3:
             return word[: -len(suf)]
-    if word.isascii() and len(word) > 4:
+    if len(word) > 4:
         if word.endswith("ies"):
             return word[:-3] + "y"
         if word.endswith("s") and not word.endswith("ss"):
@@ -119,7 +127,9 @@ def detect_scripts(text: str) -> List[str]:
     for name, rx in SCRIPT_RANGES:
         if rx.search(text):
             found.append(name)
-    if re.search(r"[a-zA-Z]", text):
+    if _SCRIPT_RANGES_IAST.search(text):
+        found.append("iast")
+    elif re.search(r"[a-zA-Z]", text):
         found.append("latin")
     return found or ["latin"]
 

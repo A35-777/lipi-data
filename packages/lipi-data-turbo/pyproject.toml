@@ -1,18 +1,18 @@
-﻿[build-system]
+[build-system]
 requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "lipi-data-turbo"
-version = "4.0.0"
+version = "4.0.1"
 description = "Gen 4 Flagship offline cross-language retrieval & reasoning engine: Hybrid BM25 + NumPy LSA/SVD + RRF, Entity Knowledge Graph, Multi-Table Auto-JOIN, Multi-Hop Planner, and Conflict Verifier."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "Apache-2.0"
 authors = [{ name = "Arin Goel" }]
 dependencies = [
-  "lipi-data>=4.0.0",
-  "lipi-data-mini>=4.0.0",
+  "lipi-data>=4.0.1",
+  "lipi-data-mini>=4.0.2",
   "lipi-lid>=2.0.0",
   "numpy>=1.24.0",
   "pypdf>=4.0.0",

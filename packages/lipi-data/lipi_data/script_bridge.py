@@ -1,8 +1,10 @@
 """
 lipi-data (Gen 4) — Variable Script / Lipi Bridge.
-Supports `script="auto" | "romanized" | "native" | "mixed" | "devanagari" |
-"iast" | "bengali" | "tamil" | "telugu" | "kannada" | "malayalam" | "gujarati" |
-"gurmukhi" | "shahmukhi" | "odia" | "perso_arabic" | "ol_chiki"`.
+Detection/tokenization covers: Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil,
+Telugu, Kannada, Malayalam, Perso-Arabic, Shahmukhi, Ol Chiki, IAST, and Latin/Romanized.
+Transliteration (requires optional `indic-transliteration`) covers ONLY the scripts in
+`TRANSLITERATION_SCRIPTS`: Devanagari, Bengali, Tamil, Telugu, Gujarati, Kannada,
+Malayalam, Gurmukhi, Odia, IAST, ITRANS, HK, and SLP1.
 """
 
 from __future__ import annotations
@@ -11,8 +13,12 @@ from typing import Any, Dict, List, Optional
 
 from lipi_data_mini.nlp import LANGUAGE_SCRIPTS, SUPPORTED_SCRIPTS, detect_scripts
 
-# Extended output script identifiers (includes IAST & Shahmukhi)
-EXTENDED_SCRIPTS = set(SUPPORTED_SCRIPTS) | {"iast", "itrans", "hk", "slp1"}
+TRANSLITERATION_SCRIPTS = {
+    "devanagari", "bengali", "tamil", "telugu", "gujarati",
+    "kannada", "malayalam", "gurmukhi", "odia", "iast", "itrans", "hk", "slp1",
+}
+# Extended script identifiers (detection + transliteration schemes)
+EXTENDED_SCRIPTS = set(SUPPORTED_SCRIPTS) | TRANSLITERATION_SCRIPTS
 
 _LANG_TO_DEFAULT_NATIVE = {
     "hi": "DEVANAGARI",

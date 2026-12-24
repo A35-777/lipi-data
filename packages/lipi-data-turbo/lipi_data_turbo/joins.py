@@ -49,31 +49,57 @@ class MultiTableEngine:
                     pairs.append((ln, rn, lcols[sk]))
         return pairs
 
-    def _build_joined_analyzer(self, left_name: str, right_name: str, join_key: str) -> AdvancedTableAnalyzer:
+    def _build_joined_analyzer(self, left_name: str, right_name: str, join_key: str) -> Tuple[AdvancedTableAnalyzer, Optional[str]]:
         lt = self.tables[left_name]
         rt = self.tables[right_name]
-        r_index: Dict[str, Dict[str, str]] = {}
         r_key_col = next((c for c in rt.columns if c.lower() == join_key.lower()), join_key)
+
+        r_index: Dict[str, Dict[str, str]] = {}
+        dup_keys: List[str] = []
         for rr in rt.rows:
             k = str(rr.get(r_key_col, "")).strip().lower()
-            if k:
-                r_index[k] = rr
+            if not k:
+                continue  # Never join blank keys onto blank keys
+            if k in r_index:
+                dup_keys.append(k)
+                continue
+            r_index[k] = rr
 
         joined_cols = list(lt.columns)
-        extra_r_cols = [c for c in rt.columns if c.lower() != join_key.lower() and c not in joined_cols]
-        joined_cols.extend(extra_r_cols)
+        l_col_set = {c.lower() for c in joined_cols}
+        r_prefix = right_name.rsplit(".", 1)[0]
+        r_col_map: List[Tuple[str, str]] = []
+        for c in rt.columns:
+            if c.lower() == join_key.lower():
+                continue
+            target_name = f"{r_prefix}_{c}" if c.lower() in l_col_set else c
+            joined_cols.append(target_name)
+            r_col_map.append((c, target_name))
 
         joined_rows: List[Dict[str, str]] = []
+        missing_count = 0
         for lr in lt.rows:
             k = str(lr.get(join_key, "")).strip().lower()
-            rr = r_index.get(k, {})
+            rr = r_index.get(k) if k else None
+            if rr is None:
+                missing_count += 1
+                rr = {}
             merged = dict(lr)
-            for c in extra_r_cols:
-                merged[c] = str(rr.get(c, ""))
+            for src_c, dst_c in r_col_map:
+                merged[dst_c] = str(rr.get(src_c, ""))
             joined_rows.append(merged)
 
+        warn_parts: List[str] = []
+        if dup_keys:
+            warn_parts.append(
+                f"Right table '{right_name}' has duplicate join key(s) ({len(dup_keys)} skipped to prevent financial double-counting)."
+            )
+        if missing_count:
+            warn_parts.append(f"{missing_count} left row(s) had no match in '{right_name}'.")
+        warning = " ".join(warn_parts) if warn_parts else None
+
         j_name = f"{left_name} ⋈ {right_name} ON {join_key}"
-        return AdvancedTableAnalyzer(_rows_to_csv(joined_cols, joined_rows), name=j_name)
+        return AdvancedTableAnalyzer(_rows_to_csv(joined_cols, joined_rows), name=j_name), warning
 
     def answer(self, parsed: ParsedQuery) -> Optional[TableResult]:
         if not self.tables:
@@ -89,10 +115,12 @@ class MultiTableEngine:
                 only_l = (lt_cols - rt_cols) & q_toks
                 only_r = (rt_cols - lt_cols) & q_toks
                 if only_l and only_r:
-                    joined = self._build_joined_analyzer(ln, rn, jk)
+                    joined, warning = self._build_joined_analyzer(ln, rn, jk)
                     tr = joined.answer(parsed)
                     if tr is not None:
                         tr.operation = f"JOIN({jk}) + {tr.operation}"
+                        if warning:
+                            tr.explanation = f"{tr.explanation} [Note: {warning}]"
                         return tr
 
         # 2. Otherwise query individual tables

@@ -40,7 +40,7 @@ _RE_NON_ALNUM = re.compile(r"[^a-z0-9]")
 _RE_REPEAT = re.compile(r"(.)\1+")
 _RE_WS = re.compile(r"\s+")
 _RE_ID_SPACE = re.compile(r"\b(inv|po|trk|dsp|rec|exp|sku)\s+(\d{2,6})\b", re.IGNORECASE)
-_RE_NOISE_PUNCT = re.compile(r"[!?.,;:~`*#^_]+")
+_RE_NOISE_PUNCT = re.compile(r"(?<!\d)\.(?!\d)|[!?,\;:~`*#^]+")
 _RE_VOWELS_MID = re.compile(r"(?<!^)[aeiou]")
 
 # Common messy chat/SMS/WhatsApp shorthand & filler words
@@ -104,9 +104,7 @@ _MESSY_REPLACEMENTS: Dict[str, str] = {
     "yaar": "",
     "bhai": "",
     "sir": "",
-    "fast": "",
     "asap": "",
-    "urgent": "",
     "tell": "",
     "batao": "",
     "bta": "",

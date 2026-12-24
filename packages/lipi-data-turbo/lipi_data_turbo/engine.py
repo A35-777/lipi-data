@@ -18,7 +18,7 @@ import json
 import re
 import time
 from collections import OrderedDict
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -195,7 +195,8 @@ class LipiDataTurbo:
             from_cache = False
         if raw_csv is not None:
             self.add_table(raw_csv, name=p.name)
-        self.index_documents(self.docs + chunks)
+        kept = [d for d in self.docs if d.get("file") != p.name]
+        self.index_documents(kept + chunks)
         return {"file": p.name, "chunks": len(chunks), "cached": from_cache, "is_table": raw_csv is not None}
 
     def add_folder(self, folder: str | Path) -> List[Dict[str, Any]]:
@@ -350,11 +351,11 @@ class LipiDataTurbo:
         return ans, ver, ranked[:top_k], retrievers, parsed
 
     def _synthesize_net_cash(self) -> Tuple[RichAnswer, VerificationReport, List[Tuple[float, List[str], Dict[str, Any]]]]:
-        """Multi-hop financial formula: Net Cash = Payments Collected - Latest Expenses."""
+        """Multi-hop financial formula: Net Cash = Payments Collected - Latest Expenses (abstains on conflicting expense records)."""
         collected = None
         collected_doc = None
-        expenses = None
-        expenses_doc = None
+        expenses_curr: List[Tuple[float, str, Dict[str, Any]]] = []
+        expenses_any: List[Tuple[float, str, Dict[str, Any]]] = []
         for doc in self.docs:
             tl = doc.get("title", "").lower()
             m = MONEY_RE.search(doc.get("text", ""))
@@ -366,39 +367,48 @@ class LipiDataTurbo:
             if ("payments received" in tl or "collected" in doc.get("text", "").lower()) and collected is None:
                 collected = (val, m.group(0))
                 collected_doc = doc
-            if doc.get("category") == "expenses" and doc.get("time_bucket") == "current_month" and expenses is None:
-                expenses = (val, m.group(0))
-                expenses_doc = doc
-            elif doc.get("category") == "expenses" and expenses is None:
-                expenses = (val, m.group(0))
-                expenses_doc = doc
+            if doc.get("category") == "expenses":
+                if doc.get("time_bucket") == "current_month":
+                    expenses_curr.append((val, m.group(0), doc))
+                expenses_any.append((val, m.group(0), doc))
 
-        if collected is None or expenses is None:
+        exp_pool = expenses_curr or expenses_any
+        unique_exp_vals = {round(v, 2) for v, _, _ in exp_pool}
+        if collected is None or not exp_pool:
             ans = RichAnswer(
                 found=False, headline="Insufficient data",
                 explanation="Need both a collected payments record and an expenses record.",
                 intent="net_cash", confidence="ABSTAIN", score=0.0, operation="MULTI_HOP",
             )
             return ans, VerificationReport(True, 0.0, "ABSTAIN"), []
+        if expenses_curr and len({round(v, 2) for v, _, _ in expenses_curr}) >= 2:
+            conflict_desc = " vs ".join(f"{d.get('id')}={r}" for _, r, d in expenses_curr)
+            ans = RichAnswer(
+                found=False, headline="Ambiguous expense records",
+                explanation=f"Conflicting current-month expense records found ({conflict_desc}); abstaining from net cash arithmetic.",
+                intent="net_cash", confidence="CONFLICT", score=0.0, operation="MULTI_HOP_CONFLICT",
+            )
+            return ans, VerificationReport(True, 0.0, "CONFLICT"), []
 
-        net = collected[0] - expenses[0]
+        exp_val, exp_raw, expenses_doc = exp_pool[0]
+        net = collected[0] - exp_val
         sign = "+" if net >= 0 else "-"
         headline = f"{sign}₹{abs(net):,.0f}"
         rows = [
             {"Component": f"Collected ({collected_doc['id']})", "Amount": collected[1]},
-            {"Component": f"Expenses ({expenses_doc['id']})", "Amount": f"-{expenses[1]}"},
+            {"Component": f"Expenses ({expenses_doc['id']})", "Amount": f"-{exp_raw}"},
             {"Component": "Net Cash Position", "Amount": headline},
         ]
         ans = RichAnswer(
             found=True,
             headline=headline,
-            explanation=f"Net cash position = Collected ({collected[1]}) − Expenses ({expenses[1]}) = {headline}.",
+            explanation=f"Net cash position = Collected ({collected[1]}) − Expenses ({exp_raw}) = {headline}.",
             intent="net_cash",
             confidence="VERIFIED",
             score=95.0,
             source_id=f"{collected_doc['id']} + {expenses_doc['id']}",
             source_title="Multi-hop cross-document synthesis",
-            key_figures=[collected[1], expenses[1], headline],
+            key_figures=[collected[1], exp_raw, headline],
             rows=rows,
             operation="MULTI_HOP_SYNTH",
         )
@@ -407,25 +417,50 @@ class LipiDataTurbo:
         return ans, ver, hits
 
     def search(self, query: str, script: str = "auto", top_k: int = 5, use_memory: bool = False) -> TurboResponse:
-        q_raw = query.strip()
+        q_raw = (query or "").strip()
+        if not q_raw:
+            empty_ans = RichAnswer(
+                found=False,
+                headline="No reliable answer found",
+                explanation="Query was empty.",
+                intent="fact",
+                confidence="ABSTAIN",
+                score=0.0,
+            )
+            empty_ver = VerificationReport(True, 0.0, "ABSTAIN", [])
+            return TurboResponse(
+                query="",
+                plan_mode="single",
+                language="unknown",
+                language_name="Unknown",
+                language_conf=0.0,
+                detected_scripts=["latin"],
+                resolved_script=script if script != "auto" else "romanized",
+                active_retrievers=[],
+                cache_hit=False,
+                answer=empty_ans,
+                verification=empty_ver,
+                executive=build_executive_output(
+                    headline=empty_ans.headline,
+                    explanation=empty_ans.explanation,
+                    verify_label="ABSTAIN",
+                    calibrated_conf=0.0,
+                    grounded=True,
+                    source_id="",
+                    source_title="",
+                    conflicts=[],
+                    table_text="",
+                    intent="fact",
+                ),
+                total_latency_ms=0.0,
+            )
         cache_key = (q_raw.lower(), script.lower(), top_k)
         if not use_memory and cache_key in self._lru:
             t0 = time.perf_counter()
             cached = self._lru.pop(cache_key)
             self._lru[cache_key] = cached
             ms = round((time.perf_counter() - t0) * 1000.0, 4)
-            return TurboResponse(
-                **{
-                    **asdict(cached),
-                    "cache_hit": True,
-                    "answer": cached.answer,
-                    "verification": cached.verification,
-                    "executive": cached.executive,
-                    "semantic_signals": cached.semantic_signals,
-                    "dossier": cached.dossier,
-                    "total_latency_ms": ms,
-                }
-            )
+            return replace(cached, cache_hit=True, total_latency_ms=ms)
 
         # Stage 0: Flagship NLP semantic signals (paraphrase bridge, negation, follow-up coreference)
         known_ents = list(self.graph.canonical_names.values())
@@ -516,19 +551,23 @@ class LipiDataTurbo:
                 all_rows.append({"Sub-Query": sq[:34], "Answer": sa.headline, "Source": sa.source_id})
                 ranked.extend(sr[:1])
                 retrievers = list(dict.fromkeys(retrievers + ret))
+            any_found = any(s["confidence"] != "ABSTAIN" for s in sub_answers)
+            all_verified = all(s["confidence"] == "VERIFIED" for s in sub_answers)
+            v_label = "VERIFIED" if all_verified else ("MEDIUM" if any_found else "ABSTAIN")
+            v_conf = 0.94 if all_verified else (0.62 if any_found else 0.0)
             ans = RichAnswer(
-                found=any(s["confidence"] != "ABSTAIN" for s in sub_answers),
+                found=any_found,
                 headline="  |  ".join(parts_headlines),
                 explanation=" ; ".join(parts_exp),
                 intent="compound",
-                confidence="VERIFIED",
-                score=92.0,
+                confidence=v_label,
+                score=92.0 if any_found else 0.0,
                 source_id="MULTI",
                 source_title=f"Compound query ({len(sub_answers)} hops)",
                 rows=all_rows,
                 operation="COMPOUND_MULTI_HOP",
             )
-            ver = VerificationReport(True, 0.94, "VERIFIED")
+            ver = VerificationReport(any_found, v_conf, v_label)
 
         else:
             ans, ver, ranked, retrievers, parsed_scripts = self._run_single_hop(

@@ -61,7 +61,10 @@ def split_sentences(text: str) -> List[str]:
         if "|" in ln_safe:
             parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+", ln_safe.replace(" | ", " — ")) if p.strip()]
         else:
-            parts = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9₹$\u0900-\u0DFF])|;\s+", ln_safe)
+            parts = re.split(
+                r"(?<!\bDr)(?<!\bMr)(?<!\bMs)(?<!\bMrs)(?<!\bNo)(?<!\bLtd)(?<!\bPvt)(?<!\bInc)(?<!\bSt)(?<=[.!?])\s+(?=[A-Z0-9₹$£€\u0900-\u0DFF])|;\s+",
+                ln_safe,
+            )
         for p in parts:
             p = re.sub(r"\s+", " ", p).strip()
             if len(p) < 8:
@@ -77,7 +80,7 @@ def split_sentences(text: str) -> List[str]:
 def _parse_number(val: str) -> Optional[float]:
     if val is None:
         return None
-    s = re.sub(r"[₹$,\s]|Rs\.?|INR|USD", "", str(val), flags=re.IGNORECASE).strip()
+    s = re.sub(r"[₹$€£,\s]|Rs\.?|INR|USD|EUR|GBP", "", str(val), flags=re.IGNORECASE).strip()
     try:
         return float(s)
     except ValueError:
@@ -103,9 +106,12 @@ class TableAnalyzer:
 
     def __init__(self, csv_text: str, name: str = "table.csv") -> None:
         self.name = name
-        reader = csv.DictReader(io.StringIO(csv_text.strip()))
-        self.columns = list(reader.fieldnames or [])
-        self.rows: List[Dict[str, str]] = list(reader)
+        reader = csv.DictReader(io.StringIO(csv_text.lstrip("\ufeff").strip()))
+        self.columns = [c.lstrip("\ufeff").strip() for c in (reader.fieldnames or [])]
+        self.rows: List[Dict[str, str]] = [
+            {k.lstrip("\ufeff").strip(): v for k, v in r.items() if k is not None}
+            for r in reader
+        ]
         self.numeric_cols: List[str] = []
         for col in self.columns:
             vals = [_parse_number(r.get(col, "")) for r in self.rows if r.get(col, "").strip()]
@@ -136,6 +142,18 @@ class TableAnalyzer:
             return None
 
         values = [v for _, v in valid]
+        ql = parsed.raw.lower()
+        if any(p in ql for p in ("how many rows", "count ", "kitne row", "kitne record")):
+            return DirectAnswer(
+                found=True,
+                headline=f"{len(self.rows)}",
+                explanation=f"Table {self.name} contains {len(self.rows)} row(s).",
+                intent="count",
+                confidence="HIGH",
+                score=100.0,
+                source_id=self.name,
+                source_title=f"{self.name} ({len(self.rows)} rows)",
+            )
         if parsed.intent == "max":
             row, v = max(valid, key=lambda x: x[1])
             label = next(iter(row.values()), "row")

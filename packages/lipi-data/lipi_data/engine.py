@@ -172,7 +172,7 @@ class LipiData:
         return ta
 
     def add_file(self, path: str | Path) -> Dict[str, Any]:
-        """Ingest a PDF, CSV, TXT, MD, or JSON file (cached by SHA-256)."""
+        """Ingest a PDF, CSV, TXT, MD, or JSON file (cached by SHA-256, replaces prior copy of same file)."""
         p = Path(path)
         if not p.exists():
             raise FileNotFoundError(f"File not found: {p}")
@@ -182,8 +182,10 @@ class LipiData:
             chunks, raw_csv = load_file(p)
             from_cache = False
         if raw_csv is not None:
+            self.tables = [t for t in self.tables if t.name != p.name]
             self.add_table(raw_csv, name=p.name)
-        self.index_documents(self.docs + chunks)
+        kept = [d for d in self.docs if d.get("file") != p.name]
+        self.index_documents(kept + chunks)
         return {"file": p.name, "chunks": len(chunks), "cached": from_cache, "is_table": raw_csv is not None}
 
     def add_folder(self, folder: str | Path) -> List[Dict[str, Any]]:
@@ -222,21 +224,24 @@ class LipiData:
                 scores[idx] += idf * (tf_part + (1.4 if title_hits and idx in title_hits else 0.0))
                 matched[idx].append(term)
 
-        # Fast char 3-gram title boost + precomputed category/time boosts
+        # Fast char 3-gram title boost + precomputed category/time boosts (avoid boosting zero-overlap docs)
         q_ngrams = char_ngrams(" ".join(all_terms), 3)
         cset = set(parsed.concepts)
         t_filter = parsed.time_filter
         want_neg = "neg_missing" in cset
         for idx in range(len(self.docs)):
-            sim = dice_similarity(q_ngrams, self._title_ngrams[idx])
-            if sim >= 0.25:
-                scores[idx] += sim * 2.5
+            has_lex = idx in scores
             cat = self._doc_cats[idx]
             if cat and cat in cset:
                 scores[idx] += 4.5
-            if t_filter and self._doc_tbs[idx] == t_filter:
+                has_lex = True
+            sim = dice_similarity(q_ngrams, self._title_ngrams[idx])
+            if sim >= 0.25:
+                scores[idx] += sim * 2.5
+                has_lex = True
+            if has_lex and t_filter and self._doc_tbs[idx] == t_filter:
                 scores[idx] += 5.0
-            if want_neg and self._doc_outstanding[idx]:
+            if has_lex and want_neg and self._doc_outstanding[idx]:
                 scores[idx] += 4.0
 
         return sorted(
@@ -251,7 +256,32 @@ class LipiData:
         script: str = "auto",
         top_k: int = 5,
     ) -> LipiDataResponse:
-        q_raw = query.strip()
+        q_raw = (query or "").strip()
+        if not q_raw:
+            return LipiDataResponse(
+                query="",
+                language="unknown",
+                language_name="Unknown",
+                language_conf=0.0,
+                detected_scripts=["latin"],
+                resolved_script=script if script != "auto" else "romanized",
+                converted_query="",
+                concepts=[],
+                phonetic_matches=[],
+                used_neural_fallback=False,
+                expanded_query="",
+                answer=RichAnswer(
+                    found=False,
+                    headline="No reliable answer found",
+                    explanation="Query was empty.",
+                    intent="fact",
+                    confidence="NOT_FOUND",
+                    score=0.0,
+                ),
+                hits=[],
+                timings_ms={"lid": 0.0, "nlp_phonetic": 0.0, "script_bm25": 0.0, "answer": 0.0},
+                total_latency_ms=0.0,
+            )
         q = normalize_messy_query(q_raw) or q_raw
 
         # Stage 1: lipi-lid neural routing

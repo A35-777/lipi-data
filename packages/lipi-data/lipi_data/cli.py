@@ -1,17 +1,19 @@
-"""CLI entrypoint for lipi-data (Gen 4, v4.0.0) with interactive [y/N] setup."""
+"""CLI entrypoint for lipi-data (Gen 4, v4.0.1) with interactive [y/N] setup."""
 
 import argparse
 import json
 import sys
 
+from . import __version__
 from .engine import LipiData
 from .setup_helper import prompt_optional_dependencies
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="lipi-data (Gen 4) — Advanced Offline Cross-Language Retrieval & Analytics"
+        description=f"lipi-data v{__version__} (Gen 4) — Advanced Offline Cross-Language Retrieval & Analytics"
     )
+    parser.add_argument("--version", action="version", version=f"lipi-data {__version__}")
     parser.add_argument(
         "query",
         nargs="?",

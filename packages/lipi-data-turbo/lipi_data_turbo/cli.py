@@ -1,17 +1,19 @@
-"""CLI entrypoint for lipi-data-turbo (Gen 4 Flagship, v4.0.0)."""
+"""CLI entrypoint for lipi-data-turbo (Gen 4 Flagship, v4.0.1)."""
 
 import argparse
 import json
 import sys
 
+from . import __version__
 from .engine import LipiDataTurbo
 from .setup_helper import prompt_optional_dependencies
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="lipi-data-turbo (Gen 4 Flagship) — Hybrid Semantic + Graph + Auto-JOIN Retrieval"
+        description=f"lipi-data-turbo v{__version__} (Gen 4 Flagship) — Hybrid Semantic + Graph + Auto-JOIN Retrieval"
     )
+    parser.add_argument("--version", action="version", version=f"lipi-data-turbo {__version__}")
     parser.add_argument("query", nargs="?", help="Query text (or 'setup' for interactive [y/N] neural setup)")
     parser.add_argument("--setup", action="store_true", help="Run [y/N] optional neural embeddings/translation installer")
     parser.add_argument("--dossier", type=str, help="Show 360° entity dossier across all documents")

@@ -19,7 +19,7 @@ from lipi_data_mini.nlp import ParsedQuery, tokenize
 def _num(val: Any) -> Optional[float]:
     if val is None:
         return None
-    s = re.sub(r"[₹$,\s]|Rs\.?|INR|USD|EUR|€", "", str(val), flags=re.IGNORECASE).strip()
+    s = re.sub(r"[₹$€£,\s]|Rs\.?|INR|USD|EUR|GBP", "", str(val), flags=re.IGNORECASE).strip()
     try:
         return float(s)
     except ValueError:
@@ -47,9 +47,12 @@ class AdvancedTableAnalyzer:
 
     def __init__(self, csv_text: str, name: str = "table.csv") -> None:
         self.name = name
-        reader = csv.DictReader(io.StringIO(csv_text.strip()))
-        self.columns: List[str] = list(reader.fieldnames or [])
-        self.rows: List[Dict[str, str]] = list(reader)
+        reader = csv.DictReader(io.StringIO(csv_text.lstrip("\ufeff").strip()))
+        self.columns: List[str] = [c.lstrip("\ufeff").strip() for c in (reader.fieldnames or [])]
+        self.rows: List[Dict[str, str]] = [
+            {k.lstrip("\ufeff").strip(): v for k, v in r.items() if k is not None}
+            for r in reader
+        ]
         self.numeric_cols: List[str] = []
         self.text_cols: List[str] = []
         for col in self.columns:
@@ -80,24 +83,37 @@ class AdvancedTableAnalyzer:
         return best_col
 
     def _pick_group_col(self, raw_lower: str) -> Optional[str]:
-        m = re.search(r"\b(?:by|per|group by|wise)\s+([a-z0-9_]+)", raw_lower)
+        m = re.search(r"\b(?:by|per|group by)\s+([a-z0-9_]+)", raw_lower)
         if m:
             hint = m.group(1)
+            for col in self.columns:
+                if hint in col.lower():
+                    return col
+        m2 = re.search(r"\b([a-z0-9_]+)[\s-]+wise\b", raw_lower)
+        if m2:
+            hint = m2.group(1)
             for col in self.columns:
                 if hint in col.lower():
                     return col
         return None
 
     def _apply_filters(self, raw_query: str) -> Tuple[List[Dict[str, str]], List[str]]:
-        """Filter rows by explicit numeric comparisons (e.g. '> 0') or entity substring matches."""
+        """Filter rows by explicit numeric comparisons (supports commas/currency & multiple clauses) or word-boundary entity matches."""
         filtered = list(self.rows)
         notes: List[str] = []
         ql = raw_query.lower()
 
-        # Numeric filter: e.g., "days_overdue > 0", "overdue > 30"
-        m = re.search(r"([a-z_]+)\s*(>=|<=|>|<|=)\s*(\d+(?:\.\d+)?)", ql)
-        if m:
-            col_hint, op, val_s = m.group(1), m.group(2), float(m.group(3))
+        # Numeric filters: e.g., "days_overdue > 0", "amount >= ₹1,00,000"
+        matches = list(
+            re.finditer(
+                r"([a-z_]+)\s*(>=|<=|>|<|=)\s*(?:₹|rs\.?|inr|\$|usd|€|eur|£|gbp)?\s*(\d+(?:,\d+)*(?:\.\d+)?)",
+                ql,
+                re.IGNORECASE,
+            )
+        )
+        for m in matches:
+            col_hint, op, val_raw = m.group(1), m.group(2), m.group(3)
+            val_s = float(val_raw.replace(",", ""))
             col_match = next((c for c in self.numeric_cols if col_hint in c.lower()), None)
             if col_match:
                 out = []
@@ -117,20 +133,20 @@ class AdvancedTableAnalyzer:
                 notes.append(f"{col_match} {op} {_fmt(val_s)}")
 
         # Implicit "overdue" filter when user mentions overdue on a table with days_overdue
-        if "overdue" in ql and not m:
+        if "overdue" in ql and not matches:
             ov_col = next((c for c in self.numeric_cols if "overdue" in c.lower()), None)
             if ov_col and any(w in ql for w in ("total overdue", "only overdue", "pending overdue", "kitne overdue", "how many overdue")):
                 filtered = [r for r in filtered if (_num(r.get(ov_col)) or 0) > 0]
                 notes.append(f"{ov_col} > 0")
 
-        # Entity text match (e.g., "Shree Traders", "INV-882", "North")
+        # Word-boundary entity text match (prevents 'all' matching 'overall' or 'inv' matching 'inventory')
         q_clean = re.sub(r"[^a-z0-9\s-]", " ", ql)
         entity_hits: List[Dict[str, str]] = []
         matched_label: Optional[str] = None
         for r in filtered:
             for col in self.text_cols:
                 cell = str(r.get(col, "")).strip()
-                if len(cell) >= 3 and cell.lower() in q_clean:
+                if len(cell) >= 3 and re.search(rf"\b{re.escape(cell.lower())}\b", q_clean):
                     entity_hits.append(r)
                     matched_label = f"{col}={cell}"
                     break
