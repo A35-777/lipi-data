@@ -1,12 +1,14 @@
 # Lipi Data — Gen 4 Family (`lipi-data-mini` · `lipi-data` · `lipi-data-turbo`)
 
-**Offline, on-device, zero-LLM cross-language retrieval, document intelligence, and tabular analytics for Indian languages + English enterprise documents — powered by [`lipi-lid`](https://github.com/A35-777/lipi).**
+**Offline-first, on-device cross-language retrieval, document intelligence, and tabular analytics for Indian languages + English enterprise documents — powered by [`lipi-lid`](https://github.com/A35-777/lipi).**
 
-Ask questions in **Hindi, Hinglish, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati, Punjabi, or English** (including messy WhatsApp/SMS typos and OCR-noisy PDFs) over English business documents, CSVs, and ledgers — with **zero API keys, zero cloud calls, and zero LLM hallucinations**.
+Ask questions in **Hindi, Hinglish, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati, Punjabi, or English** (including messy WhatsApp/SMS typos and OCR-noisy PDFs) over English business documents, CSVs, and ledgers — with **no API keys, no cloud calls, and no LLM-generated answers in the core retrieval workflow**.
 
 ---
 
 ## Gen 4 Model Family
+
+> **Benchmark context:** the retrieval figures below come from the repository's small, 15-query normalized test set. They are useful for comparing these tiers on that test set, not a claim of general or independently verified accuracy.
 
 | Package | Version | PyPI Install | Wheel Size | Index RAM | Messy OCR (15q, norm.) | Avg Latency (CPU) | Best For |
 | :--- | :---: | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -38,7 +40,7 @@ lipi-data/
 │   └── benchmark_gen4_report.json
 ├── web/
 │   └── index.html         # Client-side browser demo (PDF/TXT upload)
-├── LICENSE                # MIT License
+├── LICENSE                # Apache License 2.0
 └── README.md
 ```
 
@@ -84,7 +86,7 @@ python benchmarks/benchmark_family.py
 python studio/gen4_studio.py
 ```
 
-Compare **`MINI 4.0.2`**, **`BASE 4.0.0`**, and **`TURBO 4.0.0`** side-by-side on your own PDF, TXT, or CSV files — plus inspect Turbo's **Document Intelligence Report** (TextRank summary, embedded table extraction, risks & alerts) and run the **48-query Benchmark Suite**.
+Compare **`MINI 4.0.2`**, **`BASE 4.0.1`**, and **`TURBO 4.0.1`** side-by-side on your own PDF, TXT, or CSV files — plus inspect Turbo's **Document Intelligence Report** (TextRank summary, embedded table extraction, risks & alerts) and run the **48-query Benchmark Suite**.
 
 ---
 
