@@ -1,0 +1,17 @@
+{
+  "legacy_v0_3": {
+    "top1_accuracy": 60.0,
+    "avg_ms": 5.454,
+    "p95_ms": 14.741,
+    "peak_ram_kb": 322.2,
+    "size_kb": 40.91
+  },
+  "gen4_mini": {
+    "top1_accuracy": 100.0,
+    "exact_answer_accuracy": 100.0,
+    "avg_ms": 3.753,
+    "p95_ms": 9.414,
+    "peak_ram_kb": 135.6,
+    "size_kb": 40.31
+  }
+}

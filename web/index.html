@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lipi Data — Private Cross-Language Document Search</title>
+  <meta name="description" content="Upload any PDF or TXT document and search it in Hindi, Hinglish, Bengali, Tamil, or English — 100% in-browser, zero LLM, zero cloud uploads." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #050811;
+      --bg-elev: #0b1120;
+      --surface: rgba(13, 20, 36, 0.78);
+      --card: rgba(17, 26, 46, 0.74);
+      --card-hover: rgba(24, 37, 65, 0.92);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --text: #f8fafc;
+      --text-soft: #cbd5e1;
+      --muted: #8b9bb4;
+      --sky: #38bdf8;
+      --cyan: #22d3ee;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --indigo: #818cf8;
+      --rose: #fb7185;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.58;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient backdrop */
+    .aurora {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .aurora::before, .aurora::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(115px);
+      opacity: 0.34;
+      animation: float 20s var(--ease) infinite alternate;
+    }
+    .aurora::before {
+      width: 680px; height: 680px;
+      top: -240px; left: -120px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.45), transparent 65%);
+    }
+    .aurora::after {
+      width: 640px; height: 640px;
+      top: 18%; right: -180px;
+      background: radial-gradient(circle, rgba(129, 140, 248, 0.38), transparent 65%);
+      animation-delay: -10s;
+    }
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.032) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.032) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 35%, transparent 100%);
+    }
+
+    @keyframes float {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(42px, 28px) scale(1.07); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseDot {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
+      50% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    a { color: var(--sky); text-decoration: none; transition: color 0.2s var(--ease); }
+    a:hover { color: #7dd3fc; }
+
+    .container {
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+
+    /* Nav */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      background: rgba(5, 8, 17, 0.76);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .brand-mark {
+      width: 30px; height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(52, 211, 153, 0.2));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      display: grid;
+      place-items: center;
+      font-size: 0.9rem;
+      color: var(--sky);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 0.87rem;
+      font-weight: 500;
+    }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); }
+    .nav-cta {
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd !important;
+      font-weight: 600;
+      font-size: 0.81rem;
+      transition: all 0.2s var(--ease);
+    }
+    .nav-cta:hover { background: rgba(56, 189, 248, 0.22); transform: translateY(-1px); }
+
+    /* Hero */
+    .hero {
+      padding: 58px 0 32px;
+      text-align: center;
+      animation: fadeUp 0.65s var(--ease) both;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--emerald);
+      background: rgba(52, 211, 153, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      margin-bottom: 20px;
+    }
+    .pill-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      animation: pulseDot 2.4s ease-in-out infinite;
+    }
+    h1 {
+      font-size: clamp(2.1rem, 4.8vw, 3.6rem);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.09;
+      max-width: 840px;
+      margin: 0 auto 14px;
+    }
+    .grad {
+      background: linear-gradient(100deg, var(--sky) 0%, var(--emerald) 50%, var(--indigo) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-sub {
+      color: var(--muted);
+      font-size: clamp(0.98rem, 1.6vw, 1.1rem);
+      max-width: 670px;
+      margin: 0 auto 22px;
+    }
+    .install-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 9px 11px 9px 16px;
+      border-radius: 11px;
+      background: rgba(8, 14, 26, 0.85);
+      border: 1px solid var(--border-strong);
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      color: var(--text-soft);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+    }
+    .install-bar .p { color: var(--emerald); user-select: none; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 19px;
+      border-radius: 10px;
+      font-family: var(--font);
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s var(--ease), background 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--sky), var(--cyan));
+      color: #05101e;
+      box-shadow: 0 10px 26px rgba(56, 189, 248, 0.24);
+    }
+    .btn-primary:hover { box-shadow: 0 14px 32px rgba(56, 189, 248, 0.36); color: #05101e; }
+    .btn-ghost {
+      background: rgba(18, 28, 50, 0.72);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-ghost:hover { background: var(--card-hover); border-color: rgba(148, 163, 184, 0.42); }
+    .btn-sm { padding: 6px 11px; font-size: 0.77rem; border-radius: 8px; }
+    .btn-danger {
+      background: rgba(251, 113, 133, 0.1);
+      color: var(--rose);
+      border-color: rgba(251, 113, 133, 0.26);
+    }
+    .btn-danger:hover { background: rgba(251, 113, 133, 0.18); }
+
+    /* Workspace shell */
+    .workspace {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 18px;
+      align-items: start;
+      margin: 26px 0 46px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 20px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
+    }
+    .panel-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .panel-title h2 { font-size: 0.96rem; font-weight: 700; letter-spacing: -0.01em; }
+    .badge-count {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--sky);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed rgba(56, 189, 248, 0.38);
+      border-radius: 14px;
+      padding: 22px 14px;
+      text-align: center;
+      background: rgba(5, 8, 17, 0.55);
+      cursor: pointer;
+      transition: all 0.22s var(--ease);
+      margin-bottom: 14px;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--sky);
+      background: rgba(56, 189, 248, 0.08);
+      transform: translateY(-1px);
+    }
+    .drop-icon {
+      width: 40px; height: 40px;
+      margin: 0 auto 10px;
+      border-radius: 11px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      display: grid;
+      place-items: center;
+      color: var(--sky);
+    }
+    .dropzone strong { display: block; font-size: 0.9rem; margin-bottom: 3px; }
+    .dropzone span { font-size: 0.77rem; color: var(--muted); }
+    .upload-status {
+      display: none;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      margin-bottom: 12px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #bae6fd;
+    }
+    .upload-status.show { display: flex; animation: fadeUp 0.25s var(--ease); }
+    .upload-status.err { background: rgba(251, 113, 133, 0.1); border-color: rgba(251, 113, 133, 0.3); color: #fecdd3; }
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(186, 230, 253, 0.3);
+      border-top-color: var(--sky);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    /* Doc list */
+    .doc-list {
+      display: grid;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 2px;
+      margin-bottom: 14px;
+    }
+    .doc-list::-webkit-scrollbar { width: 5px; }
+    .doc-list::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 999px; }
+
+    .doc-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 11px;
+      border-radius: 11px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      transition: all 0.2s var(--ease);
+    }
+    .doc-item:hover { border-color: var(--border-strong); background: var(--card-hover); }
+    .doc-type {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 4px 6px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .doc-type.pdf { background: rgba(251, 113, 133, 0.14); color: var(--rose); border: 1px solid rgba(251, 113, 133, 0.28); }
+    .doc-type.txt { background: rgba(52, 211, 153, 0.14); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.28); }
+    .doc-type.sample { background: rgba(129, 140, 248, 0.14); color: var(--indigo); border: 1px solid rgba(129, 140, 248, 0.28); }
+    .doc-info { min-width: 0; flex: 1; }
+    .doc-name {
+      font-size: 0.83rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .doc-meta { font-size: 0.72rem; color: var(--muted); font-family: var(--mono); }
+    .doc-del {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      transition: all 0.18s var(--ease);
+    }
+    .doc-del:hover { color: var(--rose); background: rgba(251, 113, 133, 0.12); }
+
+    .sidebar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sidebar-stats {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .mini-stat {
+      background: rgba(5, 8, 17, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+    .mini-stat strong { display: block; font-family: var(--mono); font-size: 1.05rem; color: var(--text); }
+    .mini-stat span { font-size: 0.72rem; color: var(--muted); }
+
+    /* Search pane */
+    .search-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .search-input {
+      flex: 1;
+      background: rgba(5, 8, 17, 0.85);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 1.02rem;
+      font-family: var(--font);
+      outline: none;
+      transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+    .search-input::placeholder { color: #5b6b84; }
+    .search-input:focus {
+      border-color: var(--sky);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.14);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .chips-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-right: 4px;
+    }
+    .chip {
+      background: rgba(18, 28, 50, 0.75);
+      color: var(--text-soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+    }
+    .chip:hover { border-color: rgba(56, 189, 248, 0.5); color: var(--text); background: rgba(56, 189, 248, 0.12); transform: translateY(-1px); }
+    .chip.active { background: rgba(56, 189, 248, 0.18); border-color: var(--sky); color: #e0f2fe; }
+
+    /* Pipeline cards */
+    .stages {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 11px;
+      margin-bottom: 20px;
+    }
+    .stage-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.2s var(--ease), transform 0.2s var(--ease);
+    }
+    .stage-card:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+    .stage-card.flash { animation: fadeUp 0.32s var(--ease) both; }
+    .stage-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .stage-tag { font-family: var(--mono); font-size: 0.67rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+    .stage-ms { font-family: var(--mono); font-size: 0.69rem; color: var(--muted); background: rgba(5, 8, 17, 0.65); padding: 2px 6px; border-radius: 5px; }
+    .stage-val { font-size: 0.92rem; font-weight: 700; word-break: break-word; }
+    .stage-meta { font-size: 0.77rem; color: var(--muted); }
+    .tag-sky { color: var(--sky); }
+    .tag-amber { color: var(--amber); }
+    .tag-indigo { color: var(--indigo); }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+    .mini-badge {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.1);
+      color: #bae6fd;
+      border: 1px solid rgba(56, 189, 248, 0.22);
+    }
+    .mini-badge.amber { background: rgba(251, 191, 36, 0.1); color: #fde68a; border-color: rgba(251, 191, 36, 0.24); }
+    .mini-badge.green { background: rgba(52, 211, 153, 0.1); color: #a7f3d0; border-color: rgba(52, 211, 153, 0.25); }
+
+    /* Results */
+    .results-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 11px;
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .results-grid { display: grid; gap: 11px; }
+    .hit-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      transition: all 0.22s var(--ease);
+      animation: fadeUp 0.36s var(--ease) both;
+    }
+    .hit-card:hover { border-color: var(--border-strong); background: var(--card-hover); transform: translateY(-1.5px); }
+    .hit-card:first-child {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: linear-gradient(160deg, rgba(52, 211, 153, 0.065), rgba(17, 26, 46, 0.82) 48%);
+    }
+    .hit-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .hit-source {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      color: var(--sky);
+    }
+    .hit-score {
+      font-family: var(--mono);
+      font-size: 0.71rem;
+      font-weight: 700;
+      color: var(--emerald);
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .hit-title { font-size: 1rem; font-weight: 700; margin-bottom: 5px; }
+    .hit-snippet { font-size: 0.9rem; color: var(--text-soft); line-height: 1.6; white-space: pre-wrap; }
+    .hit-snippet mark {
+      background: rgba(251, 191, 36, 0.24);
+      color: #fef08a;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .hit-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    /* Lower sections */
+    section.lower { padding: 34px 0; }
+    .section-head { margin-bottom: 18px; }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sky);
+      margin-bottom: 5px;
+    }
+    .section-head h2 { font-size: clamp(1.35rem, 2.5vw, 1.75rem); font-weight: 800; letter-spacing: -0.025em; }
+    .section-sub { color: var(--muted); font-size: 0.93rem; margin-top: 4px; }
+
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .glossary-form { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 14px; }
+    .glossary-form input, .glossary-form select {
+      background: rgba(5, 8, 17, 0.85);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 0.86rem;
+      font-family: var(--font);
+      outline: none;
+    }
+    .glossary-form input:focus, .glossary-form select:focus { border-color: var(--sky); }
+    .glossary-list { display: flex; flex-wrap: wrap; gap: 7px; }
+
+    pre {
+      background: #04070f;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.81rem;
+      color: #e2e8f0;
+      line-height: 1.6;
+    }
+    pre .c { color: #64748b; }
+    pre .k { color: #38bdf8; }
+    pre .s { color: #34d399; }
+    pre .n { color: #fbbf24; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 26px 0 40px;
+      margin-top: 24px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
+    .footer-links a { color: var(--muted); }
+    .footer-links a:hover { color: var(--text); }
+
+    @media (max-width: 920px) {
+      .workspace { grid-template-columns: 1fr; }
+      .nav-links a:not(.nav-cta) { display: none; }
+    }
+    @media (max-width: 600px) {
+      .search-row { flex-direction: column; }
+      .panel { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="aurora"></div>
+  <div class="grid-bg"></div>
+
+  <nav>
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-mark">लि</span>
+        <span>Lipi Data</span>
+      </a>
+      <div class="nav-links">
+        <a href="#workspace">Search App</a>
+        <a href="#glossary">Glossary</a>
+        <a href="#library">Python Library</a>
+        <a href="https://pypi.org/project/lipi-data/0.3.0/" target="_blank" rel="noopener" class="nav-cta">PyPI v0.3.0 ↗</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <header class="hero">
+      <div class="pill">
+        <span class="pill-dot"></span>
+        100% Private In-Browser · Zero LLM · Zero Uploads
+      </div>
+      <h1>Upload any <span class="grad">PDF or TXT</span>. Search it in any Indian language.</h1>
+      <p class="hero-sub">
+        Drop English reports, ledgers, invoices, or notes — then ask questions in Hindi, Hinglish,
+        Bengali, Tamil, or English. Everything is indexed and searched right inside your browser
+        with <strong>BM25 + domain glossary + cross-language routing</strong>.
+      </p>
+      <div class="install-bar">
+        <span><span class="p">$</span> pip install lipi-data</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="copyBtn">Copy</button>
+      </div>
+    </header>
+
+    <section id="workspace" class="workspace">
+      <!-- Left Sidebar: Document Manager -->
+      <aside class="panel">
+        <div class="panel-title">
+          <h2>Your Documents</h2>
+          <span class="badge-count" id="docCount">0 files</span>
+        </div>
+
+        <input type="file" id="fileInput" accept=".pdf,.txt,.md,.csv,.json" multiple hidden />
+        <div class="dropzone" id="dropzone">
+          <div class="drop-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <strong>Drop PDF or TXT files here</strong>
+          <span>or click to browse · parsed locally (never leaves device)</span>
+        </div>
+
+        <div class="upload-status" id="uploadStatus">
+          <div class="spinner" id="uploadSpinner"></div>
+          <span id="uploadText">Parsing document…</span>
+        </div>
+
+        <div class="doc-list" id="docList"></div>
+
+        <div class="sidebar-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="addSampleBtn" style="flex:1;">Load Sample Docs</button>
+          <button type="button" class="btn btn-danger btn-sm" id="clearAllBtn">Clear All</button>
+        </div>
+
+        <div class="sidebar-stats">
+          <div class="mini-stat">
+            <strong id="chunkCount">0</strong>
+            <span>Indexed Chunks</span>
+          </div>
+          <div class="mini-stat">
+            <strong id="wordCount">0</strong>
+            <span>Total Words</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Pane: Search & Pipeline -->
+      <div class="panel">
+        <div class="search-row">
+          <input id="queryInput" class="search-input" type="text" value="Kal kitne bags nikle?" placeholder="Ask anything about your documents in Hinglish, Hindi, or English..." />
+          <button id="searchBtn" class="btn btn-primary" type="button">Search</button>
+        </div>
+
+        <div class="chips" id="presetChips">
+          <span class="chips-label">Try</span>
+        </div>
+
+        <div class="stages">
+          <div class="stage-card" id="s1Card">
+            <div class="stage-top">
+              <span class="stage-tag tag-sky">01 · lipi-lid Router</span>
+              <span class="stage-ms" id="s1Ms">0.0 ms</span>
+            </div>
+            <div class="stage-val" id="s1Val">—</div>
+            <div class="stage-meta" id="s1Meta">Detects language &amp; code-mixing.</div>
+            <div class="badge-row" id="s1Badges"></div>
+          </div>
+
+          <div class="stage-card" id="s2Card">
+            <div class="stage-top">
+              <span class="stage-tag tag-amber">02 · Normalize &amp; Glossary</span>
+              <span class="stage-ms" id="s2Ms">0.0 ms</span>
+            </div>
+            <div class="stage-val" id="s2Val">—</div>
+            <div class="stage-meta" id="s2Meta">Cleans Hinglish &amp; swaps jargon.</div>
+            <div class="badge-row" id="s2Badges"></div>
+          </div>
+
+          <div class="stage-card" id="s3Card">
+            <div class="stage-top">
+              <span class="stage-tag tag-indigo">03 · Expanded Query</span>
+              <span class="stage-ms" id="s3Ms">0.0 ms</span>
+            </div>
+            <div class="stage-val" id="s3Val">—</div>
+            <div class="stage-meta" id="s3Meta">Fed into local BM25 ranker.</div>
+            <div class="badge-row" id="s3Badges"></div>
+          </div>
+        </div>
+
+        <div class="results-head">
+          <span>Top Ranked Matches (BM25 + Glossary Boost)</span>
+          <span id="totalMeta" style="color: var(--emerald);"></span>
+        </div>
+        <div class="results-grid" id="resultsGrid"></div>
+      </div>
+    </section>
+
+    <section id="glossary" class="lower">
+      <div class="section-head">
+        <div class="eyebrow">Custom Vocabulary</div>
+        <h2>Domain Glossary Mapping</h2>
+        <p class="section-sub">Teach the search engine your own Hinglish or regional terms for uploaded PDFs and TXT files.</p>
+      </div>
+      <div class="panel">
+        <form class="glossary-form" id="glossaryForm">
+          <input id="gTerm" type="text" placeholder="Term (e.g. tankha)" required />
+          <input id="gEnglish" type="text" placeholder="English meaning (e.g. salary payroll)" required />
+          <select id="gCategory">
+            <option value="general">general</option>
+            <option value="dispatch">dispatch</option>
+            <option value="inventory">inventory</option>
+            <option value="receivables">receivables</option>
+            <option value="expenses">expenses</option>
+          </select>
+          <button class="btn btn-ghost btn-sm" type="submit">+ Add Term</button>
+        </form>
+        <div class="glossary-list" id="glossaryList"></div>
+      </div>
+    </section>
+
+    <section id="library" class="lower">
+      <div class="section-head">
+        <div class="eyebrow">Python Library</div>
+        <h2>Use Lipi Data in Your Own Code</h2>
+        <p class="section-sub">One single package on PyPI — includes <code>lipi-lid</code>, normalization, <code>indic-transliteration</code>, and <code>argostranslate</code>.</p>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <h3 style="margin-bottom:8px;">Python Quick Start</h3>
+          <pre><span class="c"># Install everything in one command</span>
+pip install lipi-data
+
+<span class="k">import</span> lipi_data
+
+res = lipi_data.search(<span class="s">"Kitna maal bacha hai?"</span>)
+print(res.hits[<span class="n">0</span>].title, res.total_latency_ms, <span class="s">"ms"</span>)
+
+<span class="c"># Optional: download offline Argos hi→en pack</span>
+lipi-data --install-lang hi</pre>
+        </div>
+        <div class="panel">
+          <h3 style="margin-bottom:8px;">How Document Parsing Works</h3>
+          <p style="font-size:0.9rem;color:var(--muted);margin-bottom:10px;">
+            Every PDF and TXT you drop into this page is processed 100% locally in browser memory:
+          </p>
+          <ul style="color:var(--text-soft);font-size:0.88rem;line-height:1.85;padding-left:18px;">
+            <li><strong>PDFs:</strong> Extracted page-by-page using <code>pdf.js</code> with page number tracking.</li>
+            <li><strong>TXT / MD / CSV / JSON:</strong> Read instantly via the browser <code>FileReader</code> API.</li>
+            <li><strong>Chunking:</strong> Split into overlapping ~90-word passages for precise snippet retrieval.</li>
+            <li><strong>Ranking:</strong> Okapi BM25 scoring with IDF weighting, phrase boosts, and highlighted matches.</li>
+            <li><strong>Privacy:</strong> Zero server uploads — closing the tab clears everything from RAM.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>Built by <strong style="color:var(--text);">Arin Goel (A35-777)</strong> · MIT License · Powered by <a href="https://github.com/A35-777/lipi" target="_blank" rel="noopener">lipi-lid</a></div>
+      <div class="footer-links">
+        <a href="https://pypi.org/project/lipi-data/0.3.0/" target="_blank" rel="noopener">PyPI</a>
+        <a href="https://www.npmjs.com/package/lipi-lid" target="_blank" rel="noopener">npm</a>
+        <a href="https://huggingface.co/A35-777/Lipi_AI" target="_blank" rel="noopener">Hugging Face</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    const PRESETS = [
+      "Kal kitne bags nikle?",
+      "Kitna maal bacha hai?",
+      "Payment abhi tak nahi aaya",
+      "Pichle mahine ka kharcha",
+      "Today's dispatch schedule",
+      "Gata masher khoroch"
+    ];
+
+    const NORMALIZATIONS = {
+      nhi: "nahi", nahin: "nahi", nai: "nahi", ni: "nahi",
+      ktna: "kitna", kitni: "kitna", kitne: "kitna", ktn: "kitna",
+      maheene: "mahine", mahina: "mahine", mhine: "mahine",
+      pichhle: "pichle", pichla: "pichle", pichli: "pichle", piche: "pichle",
+      bachha: "bacha", bache: "bacha", bachi: "bacha",
+      nikla: "nikle", nikli: "nikle", gaye: "nikle", bheje: "nikle", bheja: "nikle",
+      kharche: "kharcha", kharch: "kharcha",
+      paise: "payment", paisa: "payment", rupaye: "payment",
+      udhaar: "baaki", udhar: "baaki", baki: "baaki",
+      pending: "outstanding", mal: "maal", samaan: "maal", saman: "maal",
+      godown: "warehouse", godam: "warehouse", bill: "invoice", bills: "invoices",
+      hisab: "ledger", hisaab: "ledger", aayi: "aaya", mila: "aaya",
+      kaam: "work", naam: "name", tarik: "date", tarikh: "date"
+    };
+
+    const PHRASES = [
+      { from: "payment abhi tak nahi aaya", to: "outstanding receivables overdue unpaid payment", category: "receivables" },
+      { from: "payment nahi aaya", to: "outstanding receivables unpaid", category: "receivables" },
+      { from: "pichle mahine ka kharcha", to: "previous month expenses november spend", category: "expenses" },
+      { from: "pichle mahine", to: "previous month last month", category: "time" },
+      { from: "is mahine ka kharcha", to: "current month expenses december spend", category: "expenses" },
+      { from: "bags nikle", to: "dispatch records bags shipped outbound", category: "dispatch" },
+      { from: "kitna maal bacha hai", to: "current inventory stock warehouse available", category: "inventory" },
+      { from: "maal bacha hai", to: "current inventory stock remaining", category: "inventory" },
+      { from: "bacha hai", to: "remaining current available", category: "inventory" },
+      { from: "abhi tak nahi", to: "outstanding overdue pending", category: "receivables" },
+      { from: "gata masher khoroch", to: "previous month expenses november", category: "expenses" },
+      { from: "koto maal ache", to: "current inventory stock", category: "inventory" }
+    ].sort((a, b) => b.from.length - a.from.length);
+
+    const DOMAIN_TERMS = {
+      maal: { english: "inventory stock goods", category: "inventory" },
+      nikle: { english: "dispatch records shipped", category: "dispatch" },
+      bags: { english: "bags dispatch", category: "dispatch" },
+      kharcha: { english: "expenses spend cost", category: "expenses" },
+      baaki: { english: "outstanding receivables unpaid", category: "receivables" },
+      payment: { english: "payment receivables invoice", category: "receivables" },
+      kal: { english: "yesterday", category: "time" },
+      aaj: { english: "today", category: "time" },
+      mahine: { english: "month monthly", category: "time" },
+      bacha: { english: "remaining current available", category: "inventory" },
+      kitna: { english: "total quantity amount", category: "metric" },
+      warehouse: { english: "warehouse inventory stock", category: "inventory" },
+      invoice: { english: "invoice receivables", category: "receivables" },
+      ledger: { english: "ledger accounts", category: "expenses" },
+      khoroch: { english: "expenses spend", category: "expenses" },
+      selavu: { english: "expenses spend", category: "expenses" },
+      evlo: { english: "quantity total", category: "metric" },
+      "कल": { english: "yesterday", category: "time" },
+      "कितने": { english: "quantity total", category: "metric" },
+      "निकले": { english: "dispatch shipped", category: "dispatch" }
+    };
+
+    const STOPWORDS = new Set(["ka","ki","ke","hai","hain","ko","mein","me","se","aur","tha","the","thi","ye","wo","par","pe","tak","abhi","how","many","much","what","is","are","show","get","my","our","for","of","in","to","a","an","and","on","with","this","that"]);
+    const HI_HINTS = new Set(["kal","kitne","kitna","nikle","nikla","maal","bacha","hai","abhi","tak","nahi","aaya","pichle","mahine","ka","kharcha","aaj","nhi","maheene","baaki","udhaar","paise","mera","meri","kya","kab","kahan"]);
+    const BN_HINTS = new Set(["gata","masher","khoroch","koto","ache","aajker"]);
+    const TA_HINTS = new Set(["neethu","evlo","selavu","innaiku","iruku"]);
+
+    const SAMPLE_DOCS = [
+      {
+        id: "sample-dispatch",
+        name: "Dispatch_Logs_Dec2026.txt",
+        type: "sample",
+        pages: [
+          { page: 1, title: "Yesterday's Dispatch Records (Dec 22, 2026)", text: "Yesterday's Dispatch Records — Total 420 bags dispatched across 3 trucks from Gurgaon Warehouse #2. TRK-104: 180 bags (Cement Grade A) to Noida Depot. TRK-112: 140 bags (Polymer Resin) to Faridabad Plant. TRK-119: 100 bags (Packaging Rolls) to Manesar Hub. Zero transit delays reported." },
+          { page: 2, title: "Today's Dispatch Schedule (Dec 23, 2026)", text: "Today's Dispatch Schedule — 285 bags scheduled for outbound dispatch today. Morning slot: 160 bags cleared gate at 09:40 AM for Ghaziabad. Afternoon slot: 125 bags staged at Bay 3 awaiting carrier pickup at 04:30 PM." }
+        ]
+      },
+      {
+        id: "sample-inventory",
+        name: "Warehouse_Inventory_Sheet.txt",
+        type: "sample",
+        pages: [
+          { page: 1, title: "Current Inventory & Warehouse Stock", text: "Current Inventory & Warehouse Stock (Dec 23, 2026) — 1,845 units available on hand across 4 SKUs (92% fill rate, 1 low-stock alert). Cement Grade A: 860 bags. Polymer Resin-A: 520 bags. Packaging Rolls: 400 rolls. Polymer Resin-B: 65 bags remaining (below reorder threshold of 100). Total warehouse value: ₹14.8L. Next restock scheduled for Dec 26." }
+        ]
+      },
+      {
+        id: "sample-receivables",
+        name: "Accounts_Receivable_Ledger.txt",
+        type: "sample",
+        pages: [
+          { page: 1, title: "Outstanding Receivables & Overdue Payments", text: "Outstanding Receivables & Overdue Payments — ₹6,42,500 pending across 4 customer invoices (2 overdue > 30 days). Shree Traders (INV-882): ₹2,45,000 — 42 days overdue, unpaid. Bharat Builders (INV-894): ₹1,40,000 — 33 days overdue. Apex Infra (INV-910): ₹1,65,000 — due in 5 days. Metro Packaging (INV-917): ₹92,500 — due in 12 days." },
+          { page: 2, title: "Recent Payments Received", text: "Recent Payments Received (Last 7 Days) — ₹4,15,000 collected via NEFT/RTGS. Kaveri Constructions: ₹1,95,000. Northern Steel: ₹1,30,000. Prime Logistics: ₹90,000. All receipts reconciled with bank ledger." }
+        ]
+      },
+      {
+        id: "sample-expenses",
+        name: "Monthly_Expenses_Q4.txt",
+        type: "sample",
+        pages: [
+          { page: 1, title: "Previous Month's Expenses (November 2026)", text: "Previous Month's Expenses (November 2026) — Total operating expenses of ₹4,86,200, down 4.2% compared to October. Freight & Diesel: ₹2,14,000 (44%). Warehouse Staff & Payroll: ₹1,68,500 (35%). Electricity & Utilities: ₹52,700 (11%). Packaging Consumables: ₹31,000 (6%). Maintenance & Misc: ₹20,000 (4%)." },
+          { page: 2, title: "Current Month Expenses (December MTD)", text: "Current Month Expenses (December 2026 MTD) — Month-to-date spend stands at ₹3,72,800 through December 23 (74.5% of budget used). Projected end-of-month spend: ₹5,02,000." }
+        ]
+      }
+    ];
+
+    // State
+    let documents = [];
+    let chunks = [];
+
+    function tokenize(text) {
+      return text.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function chunkText(text, targetWords = 85, overlap = 20) {
+      const clean = text.replace(/\s+/g, " ").trim();
+      if (!clean) return [];
+      const words = clean.split(" ");
+      if (words.length <= targetWords + 15) return [clean];
+      const out = [];
+      let i = 0;
+      while (i < words.length) {
+        const slice = words.slice(i, i + targetWords).join(" ");
+        out.push(slice);
+        if (i + targetWords >= words.length) break;
+        i += (targetWords - overlap);
+      }
+      return out;
+    }
+
+    function rebuildIndex() {
+      chunks = [];
+      let totalWords = 0;
+      for (const doc of documents) {
+        for (const p of doc.pages) {
+          const parts = chunkText(p.text);
+          parts.forEach((text, idx) => {
+            const toks = tokenize(text);
+            totalWords += toks.length;
+            const tf = new Map();
+            for (const t of toks) tf.set(t, (tf.get(t) || 0) + 1);
+            chunks.push({
+              docId: doc.id,
+              docName: doc.name,
+              docType: doc.type,
+              page: p.page,
+              title: p.title || `${doc.name} — Page ${p.page}${parts.length > 1 ? ` (part ${idx + 1})` : ""}`,
+              text,
+              tokens: toks,
+              len: toks.length || 1,
+              tf
+            });
+          });
+        }
+      }
+      document.getElementById("docCount").textContent = `${documents.length} file${documents.length === 1 ? "" : "s"}`;
+      document.getElementById("chunkCount").textContent = chunks.length.toLocaleString();
+      document.getElementById("wordCount").textContent = totalWords.toLocaleString();
+      renderDocList();
+    }
+
+    function renderDocList() {
+      const list = document.getElementById("docList");
+      if (!documents.length) {
+        list.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:0.83rem;padding:18px 8px;">No documents loaded yet. Drop a PDF/TXT above or load sample docs.</div>`;
+        return;
+      }
+      list.innerHTML = documents.map(d => {
+        const words = d.pages.reduce((s, p) => s + tokenize(p.text).length, 0);
+        return `
+          <div class="doc-item">
+            <span class="doc-type ${d.type}">${d.type === "sample" ? "DOC" : d.type}</span>
+            <div class="doc-info">
+              <div class="doc-name" title="${escapeHtml(d.name)}">${escapeHtml(d.name)}</div>
+              <div class="doc-meta">${d.pages.length} pg · ${words.toLocaleString()} words</div>
+            </div>
+            <button type="button" class="doc-del" title="Remove document" data-del="${d.id}">✕</button>
+          </div>
+        `;
+      }).join("");
+      list.querySelectorAll("[data-del]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          documents = documents.filter(d => d.id !== btn.dataset.del);
+          rebuildIndex();
+          runSearch(document.getElementById("queryInput").value);
+        });
+      });
+    }
+
+    function setUploadStatus(msg, show = true, isErr = false) {
+      const box = document.getElementById("uploadStatus");
+      const txt = document.getElementById("uploadText");
+      const spin = document.getElementById("uploadSpinner");
+      box.classList.toggle("show", show);
+      box.classList.toggle("err", isErr);
+      spin.style.display = isErr ? "none" : "block";
+      txt.textContent = msg;
+    }
+
+    async function parsePdfFile(file) {
+      if (!window.pdfjsLib) {
+        throw new Error("PDF.js is still loading — please try again in a second.");
+      }
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      const buf = await file.arrayBuffer();
+      const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+      const pages = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        setUploadStatus(`Reading ${file.name} — page ${i} of ${pdf.numPages}…`, true, false);
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const text = content.items.map(it => it.str).join(" ").replace(/\s+/g, " ").trim();
+        if (text) pages.push({ page: i, title: `${file.name} — Page ${i}`, text });
+      }
+      if (!pages.length) {
+        throw new Error(`No extractable text found in ${file.name} (it may be a scanned image PDF).`);
+      }
+      return pages;
+    }
+
+    async function parseTextFile(file) {
+      const raw = await file.text();
+      const paragraphs = raw.split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
+      if (!paragraphs.length) throw new Error(`${file.name} is empty.`);
+      const pages = [];
+      let buf = [], pNum = 1;
+      for (const para of paragraphs) {
+        buf.push(para);
+        if (buf.join("\n\n").length > 1600) {
+          pages.push({ page: pNum, title: `${file.name} — Section ${pNum}`, text: buf.join("\n\n") });
+          buf = []; pNum++;
+        }
+      }
+      if (buf.length) pages.push({ page: pNum, title: `${file.name} — Section ${pNum}`, text: buf.join("\n\n") });
+      return pages;
+    }
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList);
+      if (!files.length) return;
+      try {
+        for (const file of files) {
+          const ext = file.name.split(".").pop().toLowerCase();
+          setUploadStatus(`Indexing ${file.name}…`, true, false);
+          let pages, type;
+          if (ext === "pdf") {
+            pages = await parsePdfFile(file);
+            type = "pdf";
+          } else {
+            pages = await parseTextFile(file);
+            type = "txt";
+          }
+          documents.unshift({
+            id: `doc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            name: file.name,
+            type,
+            pages
+          });
+        }
+        rebuildIndex();
+        setUploadStatus(`Indexed ${files.length} file(s) locally in browser memory.`, true, false);
+        document.getElementById("uploadSpinner").style.display = "none";
+        setTimeout(() => setUploadStatus("", false), 2600);
+        runSearch(document.getElementById("queryInput").value);
+      } catch (err) {
+        setUploadStatus(err.message || "Could not parse file.", true, true);
+      }
+    }
+
+    function detectLanguage(query) {
+      const t0 = performance.now();
+      const hasDevanagari = /[\u0900-\u097F]/.test(query);
+      const hasLatin = /[a-zA-Z]/.test(query);
+      const toks = tokenize(query);
+      let lang = "en", name = "English", style = "english", conf = 0.91, codeMixed = false;
+
+      if (hasDevanagari) {
+        lang = "hi"; name = "Hindi"; style = hasLatin ? "mixed" : "native"; conf = 0.99; codeMixed = hasLatin;
+      } else if (toks.some(t => BN_HINTS.has(t))) {
+        lang = "bn"; name = "Bengali"; style = "romanized"; conf = 0.94;
+      } else if (toks.some(t => TA_HINTS.has(t))) {
+        lang = "ta"; name = "Tamil"; style = "romanized"; conf = 0.93;
+      } else {
+        const hiHits = toks.filter(t => HI_HINTS.has(t) || DOMAIN_TERMS[t] || NORMALIZATIONS[t]).length;
+        if (hiHits > 0) {
+          lang = "hi"; name = "Hindi";
+          const enWords = toks.filter(t => ["bags","payment","pending","dispatch","today","month","pdf","file"].includes(t)).length;
+          codeMixed = enWords > 0;
+          style = codeMixed ? "romanized (code-mixed)" : "romanized";
+          conf = Math.min(0.998, 0.8 + hiHits * 0.055);
+        }
+      }
+      const skip = lang === "en" && !codeMixed;
+      return { lang, name, style, conf, codeMixed, skip, ms: performance.now() - t0 };
+    }
+
+    function highlightTerms(text, terms) {
+      let safe = escapeHtml(text);
+      const unique = [...new Set(terms.filter(t => t.length >= 3))].sort((a, b) => b.length - a.length);
+      if (!unique.length) return safe;
+      const re = new RegExp(`(${unique.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
+      return safe.replace(re, "<mark>$1</mark>");
+    }
+
+    function replay(id, delay = 0) {
+      const el = document.getElementById(id);
+      el.classList.remove("flash");
+      el.style.animationDelay = `${delay}ms`;
+      void el.offsetWidth;
+      el.classList.add("flash");
+    }
+
+    function runSearch(query) {
+      const q = (query || "").trim();
+      if (!q) return;
+
+      document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.q === q));
+
+      // Stage 1
+      const s1 = detectLanguage(q);
+
+      // Stage 2
+      const t2 = performance.now();
+      const rawTokens = tokenize(q);
+      const fixes = [];
+      const normTokens = [];
+      for (const tok of rawTokens) {
+        if (!s1.skip && NORMALIZATIONS[tok] && NORMALIZATIONS[tok] !== tok) {
+          fixes.push(`${tok}→${NORMALIZATIONS[tok]}`);
+          normTokens.push(...NORMALIZATIONS[tok].split(" "));
+        } else {
+          normTokens.push(tok);
+        }
+      }
+      const normalized = normTokens.join(" ");
+      let working = normalized;
+      const rules = [...fixes];
+      const expanded = [];
+
+      if (!s1.skip) {
+        for (const p of PHRASES) {
+          if (working.includes(p.from)) {
+            rules.push(`${p.from}→${p.to.split(" ").slice(0, 2).join(" ")}`);
+            expanded.push(p.to);
+            working = working.replace(p.from, " ");
+          }
+        }
+        for (const tok of tokenize(working)) {
+          if (DOMAIN_TERMS[tok]) {
+            rules.push(`${tok}→${DOMAIN_TERMS[tok].english.split(" ")[0]}`);
+            expanded.push(DOMAIN_TERMS[tok].english);
+          } else if (!STOPWORDS.has(tok)) {
+            expanded.push(tok);
+          }
+        }
+      } else {
+        expanded.push(...normTokens.filter(t => !STOPWORDS.has(t)));
+      }
+      const expandedQuery = [...new Set(tokenize(expanded.join(" ")).filter(t => !STOPWORDS.has(t)))].join(" ") || normalized;
+      const s2ms = performance.now() - t2;
+
+      // Stage 3 + BM25 Ranker
+      const t3 = performance.now();
+      const qTerms = [...new Set(tokenize(`${expandedQuery} ${rawTokens.join(" ")}`).filter(t => !STOPWORDS.has(t)))];
+      const N = chunks.length || 1;
+      const avgdl = chunks.reduce((s, c) => s + c.len, 0) / N || 1;
+      const k1 = 1.5, b = 0.75;
+
+      const df = new Map();
+      for (const term of qTerms) {
+        let count = 0;
+        for (const c of chunks) if (c.tf.has(term) || c.title.toLowerCase().includes(term)) count++;
+        df.set(term, count);
+      }
+
+      const hits = chunks.map(c => {
+        let score = 0;
+        const matched = [];
+        const titleL = c.title.toLowerCase();
+        for (const term of qTerms) {
+          const f = c.tf.get(term) || 0;
+          const inTitle = titleL.includes(term);
+          if (f > 0 || inTitle) {
+            matched.push(term);
+            const idf = Math.log(1 + (N - (df.get(term) || 0) + 0.5) / ((df.get(term) || 0) + 0.5));
+            const tfScore = (f * (k1 + 1)) / (f + k1 * (1 - b + b * (c.len / avgdl)));
+            score += idf * (tfScore + (inTitle ? 1.4 : 0));
+          }
+        }
+        return { ...c, score: Math.round(score * 100) / 100, matched };
+      }).filter(h => h.score > 0).sort((a, b) => b.score - a.score).slice(0, 6);
+      const s3ms = performance.now() - t3;
+
+      // Update UI
+      document.getElementById("s1Ms").textContent = `${s1.ms.toFixed(2)} ms`;
+      document.getElementById("s1Val").textContent = `${s1.name} (${s1.lang}) · ${(s1.conf * 100).toFixed(1)}%`;
+      document.getElementById("s1Meta").textContent = s1.skip ? "Pure English — translation skipped." : `Style: ${s1.style}`;
+      document.getElementById("s1Badges").innerHTML = s1.skip
+        ? `<span class="mini-badge green">skip_translation</span>`
+        : `<span class="mini-badge">lipi-lid routed</span>${s1.codeMixed ? `<span class="mini-badge amber">code-mixed</span>` : ""}`;
+
+      document.getElementById("s2Ms").textContent = `${s2ms.toFixed(2)} ms`;
+      document.getElementById("s2Val").textContent = normalized || "—";
+      document.getElementById("s2Meta").textContent = rules.length ? `${rules.length} mapping rule(s) applied` : "No glossary overrides needed";
+      document.getElementById("s2Badges").innerHTML = rules.slice(0, 3).map(r => `<span class="mini-badge amber">${escapeHtml(r)}</span>`).join("");
+
+      document.getElementById("s3Ms").textContent = `${s3ms.toFixed(2)} ms`;
+      document.getElementById("s3Val").textContent = expandedQuery;
+      document.getElementById("s3Meta").textContent = `Okapi BM25 over ${chunks.length} chunk(s)`;
+      document.getElementById("s3Badges").innerHTML = `<span class="mini-badge green">${hits.length} hit(s)</span>`;
+
+      replay("s1Card", 0);
+      replay("s2Card", 45);
+      replay("s3Card", 90);
+
+      document.getElementById("totalMeta").textContent = `${(s1.ms + s2ms + s3ms).toFixed(2)} ms total`;
+
+      const grid = document.getElementById("resultsGrid");
+      if (!documents.length) {
+        grid.innerHTML = `<div class="hit-card"><div class="hit-snippet">Upload a <strong>PDF</strong> or <strong>TXT</strong> file on the left (or click <strong>Load Sample Docs</strong>) to start searching.</div></div>`;
+        return;
+      }
+      if (!hits.length) {
+        grid.innerHTML = `<div class="hit-card"><div class="hit-snippet">No matching passages found in your ${documents.length} document(s). Try another query or add a custom term in the glossary below.</div></div>`;
+        return;
+      }
+      grid.innerHTML = hits.map((h, i) => `
+        <article class="hit-card" style="animation-delay:${i * 45}ms">
+          <div class="hit-top">
+            <span class="hit-source">
+              <span class="doc-type ${h.docType}">${h.docType === "sample" ? "DOC" : h.docType}</span>
+              ${escapeHtml(h.docName)} · Page ${h.page}
+            </span>
+            <span class="hit-score">BM25 ${h.score.toFixed(2)}</span>
+          </div>
+          <div class="hit-title">${escapeHtml(h.title)}</div>
+          <div class="hit-snippet">${highlightTerms(h.text, h.matched)}</div>
+          <div class="hit-foot">
+            <span>Matched: ${h.matched.slice(0, 6).map(m => `<code style="color:var(--amber);font-family:var(--mono);">${escapeHtml(m)}</code>`).join(", ")}</span>
+            <span>${h.len} words</span>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function renderGlossary() {
+      document.getElementById("glossaryList").innerHTML = Object.entries(DOMAIN_TERMS)
+        .map(([k, v]) => `<span class="mini-badge amber">${escapeHtml(k)} → ${escapeHtml(v.english)}</span>`)
+        .join("");
+    }
+
+    // Wire events
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", e => { handleFiles(e.target.files); fileInput.value = ""; });
+    ["dragenter", "dragover"].forEach(evt => {
+      dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    });
+    ["dragleave", "drop"].forEach(evt => {
+      dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.remove("dragover"); });
+    });
+    dropzone.addEventListener("drop", e => handleFiles(e.dataTransfer.files));
+
+    document.getElementById("addSampleBtn").addEventListener("click", () => {
+      const existing = new Set(documents.map(d => d.id));
+      for (const sd of SAMPLE_DOCS) if (!existing.has(sd.id)) documents.push(sd);
+      rebuildIndex();
+      runSearch(document.getElementById("queryInput").value);
+    });
+    document.getElementById("clearAllBtn").addEventListener("click", () => {
+      documents = [];
+      rebuildIndex();
+      runSearch(document.getElementById("queryInput").value);
+    });
+
+    const input = document.getElementById("queryInput");
+    document.getElementById("presetChips").insertAdjacentHTML(
+      "beforeend",
+      PRESETS.map(p => `<button type="button" class="chip" data-q="${p.replace(/"/g, "&quot;")}">${p}</button>`).join("")
+    );
+    document.querySelectorAll(".chip").forEach(btn => {
+      btn.addEventListener("click", () => { input.value = btn.dataset.q; runSearch(input.value); });
+    });
+    document.getElementById("searchBtn").addEventListener("click", () => runSearch(input.value));
+    input.addEventListener("keydown", e => { if (e.key === "Enter") runSearch(input.value); });
+
+    document.getElementById("copyBtn").addEventListener("click", async e => {
+      const b = e.currentTarget;
+      try {
+        await navigator.clipboard.writeText("pip install lipi-data");
+        b.textContent = "Copied!";
+        setTimeout(() => b.textContent = "Copy", 1500);
+      } catch { b.textContent = "Copy manually"; }
+    });
+
+    document.getElementById("glossaryForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const term = document.getElementById("gTerm").value.trim().toLowerCase();
+      const eng = document.getElementById("gEnglish").value.trim().toLowerCase();
+      const cat = document.getElementById("gCategory").value;
+      if (!term || !eng) return;
+      DOMAIN_TERMS[term] = { english: eng, category: cat };
+      document.getElementById("gTerm").value = "";
+      document.getElementById("gEnglish").value = "";
+      renderGlossary();
+      input.value = term;
+      runSearch(input.value);
+    });
+
+    // Boot with sample docs loaded so it works instantly on first visit
+    documents = [...SAMPLE_DOCS];
+    rebuildIndex();
+    renderGlossary();
+    runSearch(input.value);
+  </script>
+</body>
+</html>
