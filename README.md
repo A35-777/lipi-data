@@ -8,11 +8,11 @@ Ask questions in **Hindi, Hinglish, Tamil, Telugu, Kannada, Malayalam, Bengali, 
 
 ## Gen 4 Model Family
 
-| Package | Version | PyPI Install | Wheel Size | Index RAM | Messy OCR (15q) | Avg Latency (CPU) | Best For |
+| Package | Version | PyPI Install | Wheel Size | Index RAM | Messy OCR (15q, norm.) | Avg Latency (CPU) | Best For |
 | :--- | :---: | :--- | :---: | :---: | :---: | :---: | :--- |
-| **`lipi-data-mini`** | `4.0.2` | `pip install lipi-data-mini` | **22.77 KB** | **342.6 KB** | **10/15 (66.7%)** | **0.68 ms** | Edge devices, tiny footprint, fast keyword/SMS QA |
-| **`lipi-data`** | `4.0.0` | `pip install lipi-data` | **25.81 KB** | **709.9 KB** | **12/15 (80.0%)** | **0.78 ms** | Phonetic/consonant recovery, SQL-like CSV analytics, rich composer |
-| **`lipi-data-turbo`** | `4.0.0` | `pip install lipi-data-turbo` | **35.37 KB** | **1,104.6 KB** | **15/15 (100.0%)** | **1.09 ms** | Flagship hybrid BM25 + NumPy LSA/SVD + RRF, Knowledge Graph, Auto-JOIN, Verifier & Document Intelligence |
+| **`lipi-data-mini`** | `4.0.2` | `pip install lipi-data-mini` | **23.47 KB** | **342.3 KB** | **13/15 (86.7%)** | **0.80 ms** | Edge devices, tiny footprint, fast keyword/SMS QA |
+| **`lipi-data`** | `4.0.1` | `pip install lipi-data` | **26.96 KB** | **711.2 KB** | **15/15 (100.0%)** | **0.83 ms** | Phonetic/consonant recovery, SQL-like CSV analytics, rich composer |
+| **`lipi-data-turbo`** | `4.0.1` | `pip install lipi-data-turbo` | **36.40 KB** | **1,107.3 KB** | **15/15 (100.0%)** | **1.08 ms** | Flagship hybrid BM25 + NumPy LSA/SVD + RRF, Knowledge Graph, Auto-JOIN, Verifier & Document Intelligence |
 
 *(Core wheels exclude shared dependencies `lipi-lid` v2.0.2 ~9.66 MB int8 weights and `numpy` ~31 MB. Optional `argostranslate` extras stay out of default installs and can be toggled via `lipi-data setup` / `lipi-data-turbo setup`.)*
 
@@ -26,8 +26,10 @@ Ask questions in **Hindi, Hinglish, Tamil, Telugu, Kannada, Malayalam, Bengali, 
 lipi-data/
 ├── packages/
 │   ├── lipi-data-mini/    # Gen 4 Mini (v4.0.2)
-│   ├── lipi-data/         # Gen 4 Base (v4.0.0)
-│   └── lipi-data-turbo/   # Gen 4 Flagship Turbo (v4.0.0)
+│   ├── lipi-data/         # Gen 4 Base (v4.0.1)
+│   └── lipi-data-turbo/   # Gen 4 Flagship Turbo (v4.0.1)
+├── tests/
+│   └── test_gen4_suite.py # 19-test offline regression suite (zero network)
 ├── studio/
 │   ├── gen4_studio.py     # Native Windows x64 Desktop Studio (all 3 tiers side-by-side)
 │   └── LipiGen4Studio.spec
@@ -62,6 +64,12 @@ from lipi_data_turbo import LipiDataTurbo
 turbo = LipiDataTurbo()
 res = turbo.search("shree tradrs ka inv 882 kitna pendng h")
 print(res.answer.headline, "|", res.verification.label)
+```
+
+### Run the Offline Regression Test Suite
+
+```bash
+python tests/test_gen4_suite.py
 ```
 
 ### Run the 3-Tier Benchmark

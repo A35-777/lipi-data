@@ -1,5 +1,5 @@
 """
-lipi-data (Gen 4, v4.0.0) — Advanced offline cross-language retrieval,
+lipi-data (Gen 4, v4.0.1) — Advanced offline cross-language retrieval,
 variable-script NLP, SQL-like CSV analytics, PDF/folder ingestion, and
 structured zero-LLM answer composition powered by lipi-lid.
 """
@@ -19,7 +19,7 @@ from .phonetic import (
 from .script_bridge import EXTENDED_SCRIPTS, ScriptBridge
 from .setup_helper import install_translate_extras, prompt_optional_dependencies
 
-__version__ = "4.0.0"
+__version__ = "4.0.1"
 __all__ = [
     "LipiData",
     "LipiDataResponse",

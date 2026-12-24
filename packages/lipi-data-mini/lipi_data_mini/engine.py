@@ -162,7 +162,31 @@ class LipiDataMini:
         script: str = "auto",
         top_k: int = 5,
     ) -> MiniResponse:
-        q = query.strip()
+        q = (query or "").strip()
+        if not q:
+            return MiniResponse(
+                query="",
+                language="unknown",
+                language_name="Unknown",
+                language_conf=0.0,
+                detected_scripts=["latin"],
+                resolved_script=script if script in SUPPORTED_SCRIPTS and script != "auto" else "romanized",
+                skipped_lid_route=True,
+                concepts=[],
+                fuzzy_matches=[],
+                expanded_query="",
+                answer=DirectAnswer(
+                    found=False,
+                    headline="No reliable answer found",
+                    explanation="Query was empty.",
+                    intent="fact",
+                    confidence="NOT_FOUND",
+                    score=0.0,
+                ),
+                hits=[],
+                timings_ms={"lid": 0.0, "nlp": 0.0, "bm25": 0.0, "answer": 0.0},
+                total_latency_ms=0.0,
+            )
 
         # Stage 1: lipi-lid language routing
         t0 = time.perf_counter()
@@ -201,7 +225,7 @@ class LipiDataMini:
                 else:
                     ml.append(term)
 
-        # Flat-array concept category & time-bucket precision boosts
+        # Flat-array concept category & time-bucket precision boosts (only boost when topic/category signal exists)
         cset = set(parsed.concepts)
         t_filter = parsed.time_filter
         want_neg = "neg_missing" in cset
@@ -209,12 +233,14 @@ class LipiDataMini:
         doc_tbs = self._doc_tbs
         doc_out = self._doc_outstanding
         for idx in range(len(self.docs)):
+            has_lex = idx in scores
             cat = doc_cats[idx]
             if cat and cat in cset:
                 scores[idx] = scores.get(idx, 0.0) + 4.5
-            if t_filter and doc_tbs[idx] == t_filter:
+                has_lex = True
+            if has_lex and t_filter and doc_tbs[idx] == t_filter:
                 scores[idx] = scores.get(idx, 0.0) + 5.0
-            if want_neg and doc_out[idx]:
+            if has_lex and want_neg and doc_out[idx]:
                 scores[idx] = scores.get(idx, 0.0) + 4.0
 
         ranked_raw = sorted(

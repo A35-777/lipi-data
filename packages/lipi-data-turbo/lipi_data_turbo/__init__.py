@@ -1,5 +1,5 @@
 """
-lipi-data-turbo (Gen 4 Flagship, v4.0.0) — Hybrid BM25 + Pure-NumPy LSA/SVD + RRF,
+lipi-data-turbo (Gen 4 Flagship, v4.0.1) — Hybrid BM25 + Pure-NumPy LSA/SVD + RRF,
 Entity Knowledge Graph, Multi-Hop Planner, Multi-Table Auto-JOIN, Conflict Verifier,
 and optional neural embeddings / translation via `lipi-data-turbo setup`.
 """
@@ -15,7 +15,7 @@ from .planner import QueryPlan, plan_query
 from .setup_helper import prompt_optional_dependencies
 from .verifier import ConflictAlert, VerificationReport, detect_conflicts, verify_answer
 
-__version__ = "4.0.0"
+__version__ = "4.0.1"
 __all__ = [
     "LipiDataTurbo",
     "TurboResponse",

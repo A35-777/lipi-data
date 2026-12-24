@@ -59,13 +59,16 @@ PARAPHRASE_BRIDGE: List[Tuple[re.Pattern, List[str], List[str]]] = [
 ]
 
 _NEGATION_WORDS = re.compile(
-    r"\b(?:not|no|without|excluding|except|never|neither|nahi|nhi|nahin|bina|mat|illa|illai|ledu|kadu|alla|illa)\b",
+    r"\b(?:not|no|without|excluding|except|never|neither|nahi|nhi|nahin|bina|mat|illa|illai|ledu|kadu|alla)\b",
     re.IGNORECASE,
 )
 
-_RANGE_RE = re.compile(r"\bbetween\s+(\d+(?:\.\d+)?)\s+and\s+(\d+(?:\.\d+)?)\b", re.IGNORECASE)
+_RANGE_RE = re.compile(
+    r"\bbetween\s+(?:₹|rs\.?|inr|\$|€|£)?\s*(\d+(?:,\d+)*(?:\.\d+)?)\s+and\s+(?:₹|rs\.?|inr|\$|€|£)?\s*(\d+(?:,\d+)*(?:\.\d+)?)\b",
+    re.IGNORECASE,
+)
 _CMP_RE = re.compile(
-    r"\b(more\s+than|greater\s+than|above|over|at\s+least|less\s+than|below|under|at\s+most|se\s+zyada|se\s+kam)\s+(\d+(?:,\d+)*(?:\.\d+)?)\b",
+    r"\b(more\s+than|greater\s+than|above|over|at\s+least|less\s+than|below|under|at\s+most|se\s+zyada|se\s+kam)\s+(?:₹|rs\.?|inr|\$|€|£)?\s*(\d+(?:,\d+)*(?:\.\d+)?)\b",
     re.IGNORECASE,
 )
 
@@ -150,8 +153,8 @@ def extract_semantic_signals(
     if m_rng:
         sig.numeric_filter = {
             "op": "between",
-            "low": float(m_rng.group(1)),
-            "high": float(m_rng.group(2)),
+            "low": float(m_rng.group(1).replace(",", "")),
+            "high": float(m_rng.group(2).replace(",", "")),
         }
     else:
         m_cmp = _CMP_RE.search(query)
