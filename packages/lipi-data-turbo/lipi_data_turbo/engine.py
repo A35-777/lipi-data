@@ -105,6 +105,8 @@ class LipiDataTurbo:
         self._lru: OrderedDict[Tuple[str, str, int], TurboResponse] = OrderedDict()
         self.docs: List[Dict[str, Any]] = []
         self._vocab_phonetic = FastPhoneticIndex([])
+        self._fabric = None
+        self._investigator = None
 
         if docs is not None:
             self.index_documents(docs)
@@ -133,6 +135,7 @@ class LipiDataTurbo:
             self._detector = Lipi.load()
 
     def index_documents(self, docs: List[Dict[str, Any]]) -> None:
+        self._fabric = None
         cleaned: List[Dict[str, Any]] = []
         self.doc_reports = {}
         for idx, raw_doc in enumerate(docs):
@@ -180,6 +183,25 @@ class LipiDataTurbo:
     def ask(self, query: str, script: str = "auto", top_k: int = 5) -> TurboResponse:
         """Multi-turn conversational query using coreference memory."""
         return self.search(query, script=script, top_k=top_k, use_memory=True)
+
+    @property
+    def fabric(self):
+        """Lazily build the Gen 4.1 Knowledge Fabric over indexed documents & tables."""
+        if self._fabric is None:
+            from lipi_data_mini.fabric import KnowledgeFabric
+            kf = KnowledgeFabric()
+            kf.build(self.docs)
+            for tname in self.tables.tables:
+                kf.register_table(tname, "")
+            self._fabric = kf
+        return self._fabric
+
+    def investigate(self, query: str, script: str = "auto"):
+        """Execute the bounded Gen 4.1 Adaptive Investigation Loop with full trace."""
+        if self._investigator is None:
+            from .investigator import Investigator
+            self._investigator = Investigator(self)
+        return self._investigator.investigate(query, script=script)
 
     def clear_cache(self) -> None:
         """Clear any persisted SHA-256 index cache from disk."""

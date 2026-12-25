@@ -35,6 +35,9 @@ jobs:
       - name: Run held-out and adversarial abstention suite
         run: python tests/test_heldout_and_adversarial.py
 
+      - name: Run Gen 4.1 Cognitive Fabric suite
+        run: python tests/test_gen41_cognitive_fabric.py
+
       - name: CLI smoke checks
         run: |
           lipi-data-mini --version

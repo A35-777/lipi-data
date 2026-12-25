@@ -15,7 +15,7 @@ from .planner import QueryPlan, plan_query
 from .setup_helper import prompt_optional_dependencies
 from .verifier import ConflictAlert, VerificationReport, detect_conflicts, verify_answer
 
-__version__ = "4.1.0"
+__version__ = "4.1.1"
 __all__ = [
     "LipiDataTurbo",
     "TurboResponse",

@@ -113,9 +113,9 @@ UNANSWERABLE_AND_ADVERSARIAL = [
 
 class TestGen410ReliabilityAndIntelligence(unittest.TestCase):
     def test_versions_aligned(self) -> None:
-        self.assertEqual(MINI_VERSION, "4.1.0")
-        self.assertEqual(BASE_VERSION, "4.1.0")
-        self.assertEqual(TURBO_VERSION, "4.1.0")
+        self.assertEqual(MINI_VERSION, "4.1.1")
+        self.assertEqual(BASE_VERSION, "4.1.1")
+        self.assertEqual(TURBO_VERSION, "4.1.1")
 
     def test_custom_docs_summary_details_schema_all_tiers(self) -> None:
         """Grok P0: passing sample_docs.json schema (summary/details/metrics, no text) via docs= must work."""

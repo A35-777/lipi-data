@@ -19,7 +19,7 @@ from .phonetic import (
 from .script_bridge import EXTENDED_SCRIPTS, ScriptBridge
 from .setup_helper import install_translate_extras, prompt_optional_dependencies
 
-__version__ = "4.1.0"
+__version__ = "4.1.1"
 __all__ = [
     "LipiData",
     "LipiDataResponse",
