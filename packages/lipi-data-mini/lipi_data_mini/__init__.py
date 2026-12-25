@@ -4,15 +4,17 @@ retrieval and extractive QA engine. Zero LLM, zero heavy translation deps.
 """
 
 from .analyzer import DirectAnswer, TableAnalyzer
-from .engine import LipiDataMini, MiniResponse
-from .nlp import ConceptNLP, LANGUAGE_SCRIPTS, ParsedQuery, SUPPORTED_SCRIPTS
+from .engine import LipiDataMini, MiniResponse, normalize_document
+from .nlp import ConceptNLP, LANGUAGE_SCRIPTS, ParsedQuery, QueryConstraints, SUPPORTED_SCRIPTS
 
-__version__ = "4.0.2"
+__version__ = "4.1.0"
 __all__ = [
     "LipiDataMini",
     "MiniResponse",
+    "normalize_document",
     "ConceptNLP",
     "ParsedQuery",
+    "QueryConstraints",
     "DirectAnswer",
     "TableAnalyzer",
     "SUPPORTED_SCRIPTS",

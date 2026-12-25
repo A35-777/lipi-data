@@ -25,7 +25,14 @@ def main() -> int:
     parser.add_argument("--script", default="auto", help="Variable script mode (auto, romanized, devanagari, tamil, iast, ...)")
     parser.add_argument("--json", action="store_true", help="Output structured JSON")
     parser.add_argument("--no-prompt", action="store_true", help="Skip one-time [y/N] optional dependency prompt")
+    parser.add_argument("--use-cache", action="store_true", help="Enable opt-in SHA-256 index caching on disk")
+    parser.add_argument("--clear-cache", action="store_true", help="Clear persisted SHA-256 index cache and exit")
     args = parser.parse_args()
+
+    if args.clear_cache:
+        LipiData(docs=[]).clear_cache()
+        print("Cleared Lipi Data index cache.")
+        return 0
 
     if args.setup or (args.query and args.query.lower() == "setup"):
         prompt_optional_dependencies(force=True)
@@ -38,7 +45,7 @@ def main() -> int:
         parser.print_help()
         return 0
 
-    engine = LipiData()
+    engine = LipiData(use_cache=args.use_cache)
     if args.folder:
         info = engine.add_folder(args.folder)
         print(f"Indexed {len(info)} file(s) from {args.folder}")

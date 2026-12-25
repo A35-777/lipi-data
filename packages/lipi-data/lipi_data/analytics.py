@@ -40,6 +40,8 @@ class TableResult:
     source: str
     rows: List[Dict[str, Any]] = field(default_factory=list)
     operation: str = ""
+    found: bool = True
+    verification_status: str = "VERIFIED"
 
 
 class AdvancedTableAnalyzer:
@@ -139,8 +141,23 @@ class AdvancedTableAnalyzer:
                 filtered = [r for r in filtered if (_num(r.get(ov_col)) or 0) > 0]
                 notes.append(f"{ov_col} > 0")
 
-        # Word-boundary entity text match (prevents 'all' matching 'overall' or 'inv' matching 'inventory')
+        # Word-boundary entity text match & negation exclusion
+        neg_phrases: List[str] = []
+        for nm in re.finditer(r"\b(?:not from|excluding|exclude|except|without|chhodkar|alava)\s+([a-z0-9\s&-]{2,30}?)(?:\s+(?:in|for|by|on|where|and|or)|$)", ql):
+            neg_phrases.append(nm.group(1).strip())
+        if neg_phrases:
+            kept_rows = []
+            for r in filtered:
+                row_blob = " ".join(str(v).lower() for v in r.values())
+                if any(np in row_blob for np in neg_phrases):
+                    continue
+                kept_rows.append(r)
+            filtered = kept_rows
+            notes.append("EXCLUDING " + ", ".join(neg_phrases))
+
         q_clean = re.sub(r"[^a-z0-9\s-]", " ", ql)
+        for np in neg_phrases:
+            q_clean = q_clean.replace(np, " ")
         entity_hits: List[Dict[str, str]] = []
         matched_label: Optional[str] = None
         for r in filtered:
@@ -162,6 +179,7 @@ class AdvancedTableAnalyzer:
             return None
         ql = parsed.raw.lower()
         q_tokens = set(parsed.expanded_terms + parsed.raw_nouns)
+        constraints = getattr(parsed, "constraints", None)
         filtered, filter_notes = self._apply_filters(parsed.raw)
         where_txt = f" where {' AND '.join(filter_notes)}" if filter_notes else ""
 
@@ -181,6 +199,25 @@ class AdvancedTableAnalyzer:
 
         target_col = self._pick_numeric_col(q_tokens)
         if target_col is None:
+            return None
+
+        # Reject explicit year/month or "last year" filters if table has no date/time column
+        date_cols = [c for c in self.columns if any(k in c.lower() for k in ("date", "month", "year", "time", "period"))]
+        if not date_cols and (
+            parsed.time_filter == "last_year"
+            or (constraints and (constraints.required_years or constraints.required_months))
+        ):
+            return TableResult(
+                headline="No reliable answer found",
+                explanation=f"Table {self.name} has no date/time column to filter by the requested period.",
+                intent=parsed.intent,
+                source=self.name,
+                rows=[],
+                operation="ABSTAIN",
+                found=False,
+                verification_status="ABSTAIN",
+            )
+        if parsed.time_filter and not date_cols:
             return None
 
         # 2. GROUP BY query (e.g., "amount by customer", "expenses by category")
@@ -205,15 +242,27 @@ class AdvancedTableAnalyzer:
                 )
 
         # 3. Single-row entity precision lookup (e.g. "Shree Traders amount")
-        valid = [(r, _num(r.get(target_col))) for r in filtered if _num(r.get(target_col)) is not None]
+        parsed_vals = [(r, _num(r.get(target_col))) for r in filtered]
+        valid = [(r, v) for r, v in parsed_vals if v is not None]
+        skipped = len(parsed_vals) - len(valid)
+        skip_note = f" ({skipped} invalid/empty row(s) skipped)" if skipped else ""
         if not valid:
-            return None
+            return TableResult(
+                headline="No reliable answer found",
+                explanation=f"No valid numeric values in '{target_col}' of {self.name}{where_txt}.",
+                intent=parsed.intent,
+                source=self.name,
+                rows=[],
+                operation="ABSTAIN",
+                found=False,
+                verification_status="ABSTAIN",
+            )
         if len(valid) == 1 and filter_notes:
             r, v = valid[0]
             label = r.get(self.text_cols[0], "row") if self.text_cols else "row"
             return TableResult(
                 headline=_fmt(v),
-                explanation=f"{target_col} for {label} is {_fmt(v)}{where_txt}.",
+                explanation=f"{target_col} for {label} is {_fmt(v)}{where_txt}{skip_note}.",
                 intent="lookup",
                 source=self.name,
                 rows=[r],
@@ -225,9 +274,10 @@ class AdvancedTableAnalyzer:
         if parsed.intent == "max":
             r, v = max(valid, key=lambda x: x[1])
             label = r.get(self.text_cols[0], "") if self.text_cols else ""
+            hl = f"{label} ({_fmt(v)})" if label else _fmt(v)
             return TableResult(
-                headline=_fmt(v),
-                explanation=f"Highest {target_col} is {_fmt(v)} ({label}){where_txt}.",
+                headline=hl,
+                explanation=f"Highest {target_col} is {_fmt(v)} ({label}){where_txt}{skip_note}.",
                 intent="max",
                 source=self.name,
                 rows=[r],
@@ -236,29 +286,30 @@ class AdvancedTableAnalyzer:
         if parsed.intent == "min":
             r, v = min(valid, key=lambda x: x[1])
             label = r.get(self.text_cols[0], "") if self.text_cols else ""
+            hl = f"{label} ({_fmt(v)})" if label else _fmt(v)
             return TableResult(
-                headline=_fmt(v),
-                explanation=f"Lowest {target_col} is {_fmt(v)} ({label}){where_txt}.",
+                headline=hl,
+                explanation=f"Lowest {target_col} is {_fmt(v)} ({label}){where_txt}{skip_note}.",
                 intent="min",
                 source=self.name,
                 rows=[r],
                 operation="MIN",
             )
-        if parsed.intent == "avg":
+        if parsed.intent == "avg" or any(k in ql for k in ("average", "avg", "mean", "ausat")):
             avg = sum(vals) / len(vals)
             return TableResult(
                 headline=_fmt(avg),
-                explanation=f"Average {target_col} across {len(vals)} row(s) is {_fmt(avg)}{where_txt}.",
+                explanation=f"Average {target_col} across {len(vals)} valid row(s) is {_fmt(avg)}{where_txt}{skip_note}.",
                 intent="avg",
                 source=self.name,
                 rows=filtered[:5],
                 operation="AVG",
             )
-        if parsed.intent in ("quantity", "money") or filter_notes:
+        if parsed.intent in ("quantity", "money") or filter_notes or any(k in ql for k in ("sum of", "total ", "kul ")):
             total = sum(vals)
             return TableResult(
                 headline=_fmt(total),
-                explanation=f"Total {target_col} across {len(vals)} row(s) is {_fmt(total)}{where_txt}.",
+                explanation=f"Total {target_col} across {len(vals)} valid row(s) is {_fmt(total)}{where_txt}{skip_note}.",
                 intent=parsed.intent,
                 source=self.name,
                 rows=filtered[:8],

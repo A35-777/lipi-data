@@ -45,25 +45,30 @@ def detect_conflicts(
     intent: str,
 ) -> List[ConflictAlert]:
     """
-    Detect when two documents of the SAME category + SAME time_bucket report
-    DIFFERENT primary currency amounts (e.g. report_v1.pdf vs report_v2.pdf).
+    Detect when two documents report conflicting primary currency amounts for the
+    same topic/period — works both WITH metadata (category+time_bucket) and
+    WITHOUT metadata (metadata-free fallback across top-scoring hits).
     """
-    if intent != "money" or len(hits) < 2:
+    if intent not in ("money", "conflict") or len(hits) < 2:
         return []
 
     groups: Dict[Tuple[str, str], List[Tuple[float, str, Dict[str, Any]]]] = {}
-    for _sc, _m, doc in hits[:6]:
+    untagged: List[Tuple[float, str, Dict[str, Any]]] = []
+    top_sc = hits[0][0] if hits else 0.0
+
+    for sc, _m, doc in hits[:6]:
         cat = str(doc.get("category", "")).lower()
         tb = str(doc.get("time_bucket", "")).lower()
-        if not cat or not tb:
-            continue
         m = MONEY_RE.search(doc.get("text", ""))
         if not m:
             continue
         val = _to_float(m.group(0))
         if val is None or val <= 0:
             continue
-        groups.setdefault((cat, tb), []).append((val, m.group(0).strip(), doc))
+        if cat and tb:
+            groups.setdefault((cat, tb), []).append((val, m.group(0).strip(), doc))
+        elif sc >= max(2.0, top_sc * 0.55):
+            untagged.append((val, m.group(0).strip(), doc))
 
     alerts: List[ConflictAlert] = []
     for (cat, tb), entries in groups.items():
@@ -85,6 +90,22 @@ def detect_conflicts(
                     topic=f"{cat} ({tb})",
                     values=vals_info,
                     message=f"Conflicting {cat} figures detected for {tb}: {summary}.",
+                )
+            )
+
+    if not alerts and len(untagged) >= 2:
+        v0, r0, d0 = untagged[0]
+        v1, r1, d1 = untagged[1]
+        if abs(v0 - v1) / max(1.0, max(v0, v1)) > 0.01:
+            vals_info = [
+                {"doc_id": str(d0.get("id", "")), "title": str(d0.get("title", "")), "value": r0},
+                {"doc_id": str(d1.get("id", "")), "title": str(d1.get("title", "")), "value": r1},
+            ]
+            alerts.append(
+                ConflictAlert(
+                    topic="untagged_records",
+                    values=vals_info,
+                    message=f"Conflicting figures detected across untagged documents: {d0.get('id')}={r0} vs {d1.get('id')}={r1}.",
                 )
             )
     return alerts

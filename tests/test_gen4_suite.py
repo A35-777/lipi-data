@@ -38,9 +38,9 @@ from lipi_data_turbo.verifier import verify_answer
 
 class TestVersioningAndNLP(unittest.TestCase):
     def test_versions_aligned(self) -> None:
-        self.assertEqual(MINI_VERSION, "4.0.2")
-        self.assertEqual(BASE_VERSION, "4.0.1")
-        self.assertEqual(TURBO_VERSION, "4.0.1")
+        self.assertEqual(MINI_VERSION, "4.1.0")
+        self.assertEqual(BASE_VERSION, "4.1.0")
+        self.assertEqual(TURBO_VERSION, "4.1.0")
 
     def test_tokenize_splits_underscores(self) -> None:
         self.assertEqual(tokenize("revenue_usd unit_price"), ["revenue", "usd", "unit", "price"])
@@ -287,9 +287,9 @@ class TestTurboFlagshipSubsystems(unittest.TestCase):
 
     def test_cli_version_smoke(self) -> None:
         for mod, expected in [
-            ("lipi_data_mini.cli", "4.0.2"),
-            ("lipi_data.cli", "4.0.1"),
-            ("lipi_data_turbo.cli", "4.0.1"),
+            ("lipi_data_mini.cli", "4.1.0"),
+            ("lipi_data.cli", "4.1.0"),
+            ("lipi_data_turbo.cli", "4.1.0"),
         ]:
             proc = subprocess.run(
                 [sys.executable, "-c", f"import sys; sys.argv=['cli','--version']; from {mod} import main; main()"],

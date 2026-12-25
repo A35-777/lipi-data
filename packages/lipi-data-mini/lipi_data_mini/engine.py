@@ -45,6 +45,72 @@ class MiniResponse:
         return asdict(self)
 
 
+def normalize_document(doc: Dict[str, Any], idx: int = 0) -> Dict[str, Any]:
+    """
+    Normalize heterogeneous document dicts (including sample_docs.json schema with
+    summary/details/metrics as well as plain text/body/content) into a consistent record.
+    """
+    d = dict(doc)
+    doc_id = str(d.get("id") or f"doc_{idx + 1}")
+    title = str(d.get("title") or doc_id)
+    parts: List[str] = []
+    for key in ("text", "body", "content", "description"):
+        val = d.get(key)
+        if isinstance(val, str) and val.strip():
+            parts.append(val.strip())
+    if not parts:
+        summary = d.get("summary")
+        details = d.get("details")
+        if isinstance(summary, str) and summary.strip():
+            parts.append(summary.strip())
+        if isinstance(details, str) and details.strip():
+            parts.append(details.strip())
+    metrics = d.get("metrics")
+    if isinstance(metrics, list):
+        metric_strs = []
+        for m in metrics:
+            if isinstance(m, dict) and m.get("label") and m.get("value") is not None:
+                metric_strs.append(f"{m['label']}: {m['value']}")
+        if metric_strs and (not parts or all(ms not in " ".join(parts) for ms in metric_strs[:1])):
+            parts.append("; ".join(metric_strs) + ".")
+
+    text = " ".join(parts).strip()
+    low = f"{title} {text}".lower()
+
+    cat = str(d.get("category") or "").strip().lower()
+    if not cat:
+        if any(k in low for k in ("receivable", "outstanding", "overdue", "unpaid", "udhar")):
+            cat = "receivables"
+        elif any(k in low for k in ("payable", "vendor due", "supplier bill")):
+            cat = "payables"
+        elif any(k in low for k in ("dispatch", "truck", "trk-", "freight", "shipment", "delivery", "transit")):
+            cat = "logistics_dispatch"
+        elif any(k in low for k in ("stock", "inventory", "godown", "warehouse", "reorder", "bags", "drums")):
+            cat = "inventory_stock"
+        elif any(k in low for k in ("purchase", "expense", "raw material", "procurement", "cost")):
+            cat = "purchases_expenses"
+        elif any(k in low for k in ("sales", "revenue", "billing", "invoice", "gst")):
+            cat = "sales_billing"
+
+    tb = str(d.get("time_bucket") or "").strip().lower()
+    if not tb:
+        if any(k in low for k in ("november", "previous month", "last month")):
+            tb = "previous_month"
+        elif any(k in low for k in ("december", "current month", "mtd")):
+            tb = "current_month"
+        elif "yesterday" in low:
+            tb = "yesterday"
+        elif "today" in low:
+            tb = "today"
+
+    d["id"] = doc_id
+    d["title"] = title
+    d["text"] = text
+    d["category"] = cat
+    d["time_bucket"] = tb
+    return d
+
+
 class LipiDataMini:
     """
     Gen 4 lightweight cross-language retrieval & extractive QA engine.
@@ -87,17 +153,7 @@ class LipiDataMini:
             if default_docs.exists():
                 with open(default_docs, "r", encoding="utf-8") as f:
                     raw = json.load(f)
-                normalized_docs = [
-                    {
-                        "id": d["id"],
-                        "title": d["title"],
-                        "category": d.get("category", ""),
-                        "time_bucket": d.get("time_bucket", ""),
-                        "text": f"{d['summary']} {d['details']}",
-                    }
-                    for d in raw
-                ]
-                self.index_documents(normalized_docs)
+                self.index_documents(raw)
 
     def load_detector(self) -> None:
         if self.use_lid and self._detector is None:
@@ -112,7 +168,7 @@ class LipiDataMini:
 
     def index_documents(self, docs: List[Dict[str, Any]]) -> None:
         """Build a fast inverted BM25 index with precomputed IDF & flat metadata."""
-        self.docs = list(docs)
+        self.docs = [normalize_document(d, idx=i) for i, d in enumerate(docs)]
         self._doc_lens = []
         self._postings = defaultdict(list)
         self._title_postings = defaultdict(set)
@@ -225,7 +281,7 @@ class LipiDataMini:
                 else:
                     ml.append(term)
 
-        # Flat-array concept category & time-bucket precision boosts (only boost when topic/category signal exists)
+        # Flat-array concept category & time-bucket precision boosts (only boost when lexical match exists)
         cset = set(parsed.concepts)
         t_filter = parsed.time_filter
         want_neg = "neg_missing" in cset
@@ -233,15 +289,15 @@ class LipiDataMini:
         doc_tbs = self._doc_tbs
         doc_out = self._doc_outstanding
         for idx in range(len(self.docs)):
-            has_lex = idx in scores
+            if idx not in scores:
+                continue
             cat = doc_cats[idx]
             if cat and cat in cset:
-                scores[idx] = scores.get(idx, 0.0) + 4.5
-                has_lex = True
-            if has_lex and t_filter and doc_tbs[idx] == t_filter:
-                scores[idx] = scores.get(idx, 0.0) + 5.0
-            if has_lex and want_neg and doc_out[idx]:
-                scores[idx] = scores.get(idx, 0.0) + 4.0
+                scores[idx] = scores[idx] + 4.5
+            if t_filter and doc_tbs[idx] == t_filter:
+                scores[idx] = scores[idx] + 5.0
+            if want_neg and doc_out[idx]:
+                scores[idx] = scores[idx] + 4.0
 
         ranked_raw = sorted(
             ((sc, matched_terms.get(idx, ()), self.docs[idx]) for idx, sc in scores.items() if sc > 0),

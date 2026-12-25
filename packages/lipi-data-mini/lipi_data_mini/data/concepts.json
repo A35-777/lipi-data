@@ -1,12 +1,12 @@
 {
-  "version": "4.0.0",
-  "description": "Multi-script & South Indian enhanced concept glossary for lipi-data-mini (Gen 4.1). Covers Hindi/Devanagari, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi, Urdu + Romanized variants.",
+  "version": "4.1.0",
+  "description": "Multi-script enterprise concept glossary for Lipi Data Gen 4 (Hindi/Devanagari, Hinglish, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi, Urdu + English).",
   "concepts": {
     "dispatch": {
-      "english": ["dispatch", "dispatched", "shipped", "outbound", "sent", "delivery", "records"],
+      "english": ["dispatch", "dispatched", "shipped", "outbound", "sent", "delivery", "deliveries", "shipment", "shipments", "transit"],
       "aliases": [
-        "nikle", "nikla", "nikli", "nikalna", "gaye", "bheje", "bheja", "bheji", "rawana", "chala", "chal", "dispach", "dspch", "schdle",
-        "निकले", "निकला", "निकली", "भेजे", "भेजा", "डिस्पैच", "रवाना",
+        "nikle", "nikla", "nikli", "nikalna", "gaye", "bheje", "bheja", "bheji", "rawana", "chala", "dispach", "dspch", "schdle",
+        "निकले", "निकला", "निकली", "भेजे", "भेजा", "डिस्पैच", "रवाना", "डिलीवरी",
         "বেরিয়েছে", "পাঠানো", "pathano", "berolo",
         "அனுப்பிய", "அனுப்பப்பட்டது", "அனுப்பு", "anuppiya", "anuppu", "anuppinom", "anuppuna",
         "పంపిన", "పంపబడిన", "పంపారు", "pampina", "pampinchina", "pampamu",
@@ -17,14 +17,14 @@
       ]
     },
     "inventory": {
-      "english": ["inventory", "stock", "available", "remaining", "units", "goods", "warehouse", "on hand"],
+      "english": ["inventory", "stock", "available", "remaining", "units", "goods", "warehouse", "on hand", "sku", "skus"],
       "aliases": [
         "maal", "mal", "samaan", "saman", "bacha", "bachha", "bache", "bachi", "godown", "godam", "stck",
         "माल", "सामान", "बचा", "बचे", "स्टॉक", "गोदाम",
         "মাল", "মজুদ", "বাকি", "আছে", "mojud", "ache",
         "சரக்கு", "இருப்பு", "மீதம்", "கையிருப்பு", "பொருட்கள்", "iruppu", "saraku", "meedham", "kaiyiruppu", "porutkal",
-        "సరుకు", "నిల్వ", "మిగిలిన", "గోదాము", "nilva", "saruku", "migilina", "godown",
-        "ಸರಕು", "ದಾಸ್ತಾನು", "ಉಳಿದ", "ಗೋದಾಮು", "saraku", "dastanu", "ulida", "stock",
+        "సరుకు", "నిల్వ", "మిగిలిన", "గోదాము", "nilva", "saruku", "migilina",
+        "ಸರಕು", "ದಾಸ್ತಾನು", "ಉಳಿದ", "ಗೋದಾಮು", "saraku", "dastanu", "ulida",
         "സാധനങ്ങൾ", "സ്റ്റോക്ക്", "ബാക്കിയുള്ള", "മിച്ചം", "sadhanangal", "micham", "baakki",
         "માલ", "સ્ટોક", "બચ્યો",
         "ਮਾਲ", "ਸਟਾਕ", "ਬਚਿਆ",
@@ -32,7 +32,7 @@
       ]
     },
     "receivables": {
-      "english": ["receivables", "outstanding", "overdue", "unpaid", "pending", "payment", "payments", "invoice", "invoices", "dues"],
+      "english": ["receivables", "outstanding", "overdue", "unpaid", "pending", "payment", "payments", "invoice", "invoices", "dues", "billing", "receivable"],
       "aliases": [
         "payment", "paymnt", "pyse", "pendng", "paise", "paisa", "rupaye", "baaki", "baki", "udhaar", "udhar", "bakaya", "bill", "bills", "vasooli",
         "पेमेंट", "भुगतान", "पैसे", "बाकी", "उधार", "बकाया", "बिल", "इनवॉइस", "वसूली",
@@ -47,7 +47,7 @@
       ]
     },
     "expenses": {
-      "english": ["expenses", "expense", "spend", "spent", "cost", "operating", "budget", "ledger", "payroll", "freight"],
+      "english": ["expenses", "expense", "spend", "spent", "cost", "costs", "operating", "budget", "ledger", "payroll", "freight", "expenditure"],
       "aliases": [
         "kharcha", "kharchaa", "kharche", "kharch", "khrch", "khoroch", "khorcha", "selavu", "kharcho", "kharchu", "chelavu", "hisab", "hisaab", "vyay",
         "खर्चा", "खर्च", "खर्चे", "व्यय", "हिसाब", "लागत", "बजट",
@@ -62,9 +62,9 @@
       ]
     },
     "profit_sales": {
-      "english": ["profit", "margin", "revenue", "sales", "turnover", "earnings"],
+      "english": ["profit", "margin", "revenue", "sales", "turnover", "earnings", "income", "sold"],
       "aliases": [
-        "munafa", "laabh", "labh", "bikri", "kamai", "मुनाफा", "लाभ", "बिक्री", "कमाई",
+        "munafa", "laabh", "labh", "bikri", "kamai", "मुनाफा", "लाभ", "बिक्री", "कमाई", "आय",
         "লাভ", "বিক্রি", "আয়", "laab", "bikri",
         "லாபம்", "விற்பனை", "வருமானம்", "laabam", "virpanai", "varumanam",
         "లాభం", "అమ్మకాలు", "ఆదాయం", "laabham", "ammakalu", "aadayam",
@@ -73,15 +73,20 @@
       ]
     },
     "tax_gst": {
-      "english": ["gst", "tax", "cgst", "sgst", "igst", "tds", "duty"],
+      "english": ["gst", "tax", "cgst", "sgst", "igst", "tds", "duty", "vat", "cess"],
       "aliases": [
         "tax", "gst", "tds", "kar", "टैक्स", "जीएसटी", "कर",
-        "ট্যাক্স", "কর",
-        "வரி", "ஜிஎஸ்டி", "vari",
-        "పన్ను", "జీఎస్టీ", "pannu",
-        "ತೆರಿಗೆ", "ಜಿಎಸ್ಟಿ", "terige",
-        "നികുതി", "ജിഎസ്ടി", "nikuthi"
+        "ট্যাক্স", "কর", "வரி", "ஜிஎஸ்டி", "vari",
+        "పన్ను", "జీఎస్టీ", "pannu", "ತೆರಿಗೆ", "ಜಿಎಸ್ಟಿ", "terige", "നികുതി", "ജിഎസ്ടി", "nikuthi"
       ]
+    },
+    "bank_receipts": {
+      "english": ["received", "collected", "neft", "rtgs", "upi", "bank", "deposit", "receipt", "reconciled"],
+      "aliases": ["vasool", "jama", "mila", "aaya", "जमा", "मिला", "प्राप्त", "ব্যাংক", "வரவு", "వసూలు", "ಜಮಾ", "ലഭിച്ചു"]
+    },
+    "utilities_rent": {
+      "english": ["electricity", "utilities", "power", "water", "rent", "lease", "maintenance", "repair", "fuel", "diesel"],
+      "aliases": ["bijli", "kiraya", "marammat", "बिजली", "किराया", "डीजल", "मरम्मत", "மின்சாரம்", "வாடகை", "విద్యుత్", "ಅದ್ದೆ", "വൈദ്യുതി"]
     },
     "yesterday": {
       "english": ["yesterday", "previous day"],
@@ -89,28 +94,21 @@
         "kal", "kll", "kl", "beeta", "pichle din", "कल", "बीते कल",
         "গতকাল", "gotokal", "gata kal",
         "நேற்று", "neethu", "nethu", "netru",
-        "నిన్న", "ninna",
-        "ನಿನ್ನೆ", "ninne",
-        "ഇന്നലെ", "innale",
-        "ગઈકાલે", "gaikale",
-        "ਕੱਲ੍ਹ", "کل"
+        "నిన్న", "ninna", "ನಿನ್ನೆ", "ninne", "ഇന്നലെ", "innale",
+        "ગઈકાલે", "gaikale", "ਕੱਲ੍ਹ", "کل"
       ]
     },
     "today": {
       "english": ["today", "current day"],
       "aliases": [
-        "aaj", "aj", "2day", "tday", "आज",
-        "আজ", "আজকের", "aajker",
-        "இன்று", "innaiku", "indru", "inniku",
-        "ఈరోజు", "eroju", "eeroju",
-        "ಇಂದು", "ಇವತ್ತು", "ivattu", "indhu",
-        "ഇന്ന്", "innu",
-        "આજે", "aaje",
-        "ਅੱਜ", "آج"
+        "aaj", "aj", "2day", "tday", "आज", "আজ", "আজকের", "aajker",
+        "இன்று", "innaiku", "indru", "inniku", "ఈరోజు", "eroju", "eeroju",
+        "ಇಂದು", "ಇವತ್ತು", "ivattu", "indhu", "ഇന്ന്", "innu",
+        "આજે", "aaje", "ਅੱਜ", "آج"
       ]
     },
     "previous_month": {
-      "english": ["previous month", "last month", "november", "october"],
+      "english": ["previous month", "last month"],
       "aliases": [
         "pichle mahine", "pichla mnth", "pichle mnth", "pichhla mahina", "pichle maheene", "pichla mahine", "gata masher", "gata mash", "pichle mhine",
         "पिछले महीने", "पिछला महीना", "गत माह",
@@ -119,21 +117,16 @@
         "గత నెల", "gata nela", "mundu nela",
         "ಕಳೆದ ತಿಂಗಳು", "ಹಿಂದಿನ ತಿಂಗಳು", "kaleda tingalu", "hodha tingalu",
         "കഴിഞ്ഞ മാസം", "kazhinja maasam", "poya maasam",
-        "ગયા મહિને", "gaya mahine",
-        "ਪਿਛਲੇ ਮਹੀਨੇ", "پچھلے مہینے"
+        "ગયા મહિને", "gaya mahine", "ਪਿਛਲੇ ਮਹੀਨੇ", "پچھلے مہینے"
       ]
     },
     "current_month": {
-      "english": ["current month", "this month", "mtd", "december"],
+      "english": ["current month", "this month", "mtd"],
       "aliases": [
         "is mahine", "iss mahine", "is maheene", "chalu mahina", "इस महीने", "चालू महीना",
-        "এই মাসের", "ei masher",
-        "இந்த மாதம்", "indha maasam", "indha maadham",
-        "ఈ నెల", "e nela", "ee nela",
-        "ಈ ತಿಂಗಳು", "ee tingalu",
-        "ഈ മാസം", "ee maasam",
-        "આ મહિને", "aa mahine",
-        "ਇਸ ਮਹੀਨੇ"
+        "এই মাসের", "ei masher", "இந்த மாதம்", "indha maasam", "indha maadham",
+        "ఈ నెల", "e nela", "ee nela", "ಈ ತಿಂಗಳು", "ee tingalu",
+        "ഈ മാസം", "ee maasam", "આ મહિને", "aa mahine", "ਇਸ ਮਹੀਨੇ"
       ]
     },
     "bags": {
@@ -141,20 +134,24 @@
       "aliases": ["bages", "bgs", "bag", "bags", "bora", "bori", "boriyan", "बैग", "बोरी", "बोरियां", "ব্যাগ", "மூட்டை", "மூட்டைகள்", "moottai", "బస్తాలు", "మూటలు", "bastalu", "ಚೀಲ", "ಚೀಲಗಳು", "cheela", "ചാക്ക്", "ബാഗ്", "ചാക്കുകൾ", "chaakku", "ਬੈਗ"]
     },
     "trucks": {
-      "english": ["trucks", "truck", "vehicle", "vehicles", "route"],
-      "aliases": ["gadi", "gaadi", "truck", "trucks", "trk", "ट्रक", "गाड़ी", "ট্রাক", "வண்டி", "லாரி", "vandi", "lorry", "ట్రక్", "లారీ", "ಲಾರಿ", "ಟ್ರಕ್", "ലോറി", "ട്രക്ക്"]
+      "english": ["trucks", "truck", "vehicle", "vehicles", "route", "driver", "carrier"],
+      "aliases": ["gadi", "gaadi", "truck", "trucks", "trk", "driver", "chalak", "ट्रक", "गाड़ी", "চালক", "வண்டி", "லாரி", "vandi", "lorry", "ట్రక్", "లారీ", "ಲಾರಿ", "ಟ್ರಕ್", "ലോറി", "ട്രക്ക്"]
+    },
+    "location": {
+      "english": ["depot", "warehouse", "plant", "hub", "branch", "city", "location", "bay", "gate"],
+      "aliases": ["kahan", "kidhar", "jagah", "shahar", "कहाँ", "कहां", "जगह", "शहर", "கோடவுன்", "ఎక్కడ", "ಎಲ್ಲಿ", "എവിടെ", "কোথায়"]
     },
     "salary": {
-      "english": ["salary", "payroll", "wages", "staff", "leave", "hr"],
-      "aliases": ["tankha", "tankhwa", "vetan", "pagar", "chutti", "leave", "सैलरी", "वेतन", "तनख्वाह", "छुट्टी", "বেতন", "சம்பளம்", "விடுப்பு", "sambalam", "viduppu", "జీతం", "సెలవు", "jeetam", "ಸಂಬಳ", "ರಜೆ", "sambala", "ശമ്പളം", "അവധി", "shambalam", "പگار"]
+      "english": ["salary", "payroll", "wages", "staff", "leave", "hr", "employee", "employees"],
+      "aliases": ["tankha", "tankhwa", "vetan", "pagar", "chutti", "leave", "karmchari", "सैलरी", "वेतन", "तनख्वाह", "छुट्टी", "বেতন", "சம்பளம்", "விடுப்பு", "sambalam", "viduppu", "జీతం", "సెలవు", "jeetam", "ಸಂಬಳ", "ರಜೆ", "sambala", "ശമ്പളം", "അവധി", "shambalam", "പگار"]
     },
     "customer_vendor": {
       "english": ["customer", "client", "vendor", "supplier", "party", "accounts"],
       "aliases": ["grahak", "vyapari", "party", "customer", "vendor", "supplier", "ग्राहक", "व्यापारी", "पार्टी", "வாடிக்கையாளர்", "వ్యాపారి", "కస్టమర్", "ಗ್ರಾಹಕ", "ഉപഭോക്താവ്"]
     },
     "status_alert": {
-      "english": ["low", "alert", "reorder", "delay", "delays", "issue", "below", "threshold"],
-      "aliases": ["kam", "alert", "problem", "issue", "late", "delay", "kharab", "कमी", "अलर्ट", "समस्या", "குறைவு", "பிரச்சனை", "తక్కువ", "సమస్య", "ಕಡಿಮೆ", "ಸಮಸ್ಯೆ", "കുറവ്", "പ്രശ്നം"]
+      "english": ["low", "alert", "reorder", "delay", "delays", "delayed", "issue", "below", "threshold", "risk", "warning", "shortage", "overdue"],
+      "aliases": ["kam", "alert", "problem", "issue", "late", "delay", "delayed", "kharab", "deri", "कमी", "अलर्ट", "समस्या", "देरी", "குறைவு", "பிரச்சனை", "தாமதம்", "తక్కువ", "సమస్య", "ఆలస్యం", "ಕಡಿಮೆ", "ಸಮಸ್ಯೆ", "ವಿಳಂಬ", "കുറവ്", "പ്രശ്നം"]
     },
     "order_po": {
       "english": ["order", "orders", "purchase", "po", "restock", "incoming", "transit"],
@@ -164,14 +161,10 @@
       "english": ["total", "quantity", "count", "units"],
       "aliases": [
         "kitna", "kitne", "kitni", "ktna", "ktne", "ktn", "koto", "evlo", "evalavu", "evvalavu", "entha", "enni", "eshtu", "ethra", "ketla", "kinna", "kinne",
-        "कितना", "कितने", "कितनी", "कुल",
-        "কত", "কতগুলো", "মোট", "mot",
+        "कितना", "कितने", "कितनी", "कुल", "কত", "কতগুলো", "মোট", "mot",
         "எவ்வளவு", "எத்தனை", "மொத்தம்", "eththanai", "moththam",
-        "ఎంత", "ఎన్ని", "మొత్తం", "motham",
-        "ಎಷ್ಟು", "ಒಟ್ಟು", "ottu",
-        "എത്ര", "ആകെ", "aake",
-        "કેટલું", "કેટલા",
-        "ਕਿੰਨਾ", "ਕਿੰਨੇ", "کتنا", "کتنے"
+        "ఎంత", "ఎన్ని", "మొత్తం", "motham", "ಎಷ್ಟು", "ಒಟ್ಟು", "ottu",
+        "എത്ര", "ആകെ", "aake", "કેટલું", "કેટલા", "ਕਿੰਨਾ", "ਕਿੰਨੇ", "کتنا", "کتنے"
       ]
     },
     "date_when": {
@@ -179,42 +172,40 @@
       "aliases": [
         "kab", "kb", "tarikh", "tarik", "date", "कब", "तारीख", "কবে",
         "எப்போது", "எப்போ", "தேதி", "eppo", "eppothu", "thedhi",
-        "ఎప్పుడు", "తేదీ", "eppudu", "thedi",
-        "ಯಾವಾಗ", "ದಿನಾಂಕ", "yaavaga", "dinaanka",
-        "എപ്പോൾ", "തീയതി", "eppol", "theeyathi",
-        "ક્યારે", "ਕਦੋਂ", "کب"
+        "ఎప్పుడు", "తేదీ", "eppudu", "thedi", "ಯಾವಾಗ", "ದಿನಾಂಕ", "yaavaga", "dinaanka",
+        "എപ്പോൾ", "തീയതി", "eppol", "theeyathi", "ક્યારે", "ਕਦੋਂ", "کب"
       ]
     },
     "who_which": {
-      "english": ["who", "which", "customer", "vendor", "supplier", "route", "sku"],
+      "english": ["who", "which", "customer", "vendor", "supplier", "driver", "product"],
       "aliases": [
         "kaun", "kaunsa", "kaunsi", "konsa", "konsi", "kisne", "kiska", "kiski", "कौन", "कौनसा", "किसका",
-        "কে", "কোন", "keda",
-        "யார்", "எந்த", "yaar", "endha",
-        "ఎవరు", "ఏది", "evaru", "edi", "yevaru",
-        "ಯಾರು", "ಯಾವ", "yaaru", "yaava",
+        "কে", "কোন", "keda", "யார்", "எந்த", "yaar", "endha",
+        "ఎవరు", "ఏది", "evaru", "edi", "yevaru", "ಯಾರು", "ಯಾವ", "yaaru", "yaava",
         "ആര്", "ഏത്", "aaru", "ethu"
       ]
+    },
+    "reason_why": {
+      "english": ["why", "reason", "cause", "because"],
+      "aliases": ["kyon", "kyu", "kyunki", "wajah", "karan", "क्यों", "कारण", "वजह", "ஏன்", "ఎందుకు", "ಏಕೆ", "എന്തുകൊണ്ട്", "কেন"]
     },
     "neg_missing": {
       "english": ["unpaid", "overdue", "pending", "outstanding", "not received"],
       "aliases": [
         "nahi aaya", "nhi aaya", "nahin aaya", "abhi tak nahi", "abhi tak nhi", "nai aaya", "ni aaya", "pending", "baaki hai",
-        "नहीं आया", "अभी तक नहीं", "बाकी है",
-        "বাকি আছে", "আসেনি",
+        "नहीं आया", "अभी तक नहीं", "बाकी है", "বাকি আছে", "আসেনি",
         "வரவில்லை", "நிலுவையில்", "varala", "varavillai",
-        "రాలేదు", "బాకీ ఉంది", "raaledu",
-        "ಬಂದಿಲ್ಲ", "ಬಾಕಿ ಇದೆ", "bandilla",
+        "రాలేదు", "బాకీ ఉంది", "raaledu", "ಬಂದಿಲ್ಲ", "ಬಾಕಿ ಇದೆ", "bandilla",
         "വന്നില്ല", "ബാക്കിയുണ്ട്", "vannilla"
       ]
     },
     "max_agg": {
-      "english": ["highest", "max", "most", "top", "largest"],
-      "aliases": ["sabse zyada", "zyada", "sabse bada", "max", "highest", "most", "top", "सबसे ज्यादा", "अधिकतम", "அதிகம்", "अधिक", "అత్యధిక", "ಅತಿ ಹೆಚ್ಚು", "ഏറ്റവും കൂടുതൽ"]
+      "english": ["highest", "max", "maximum", "most", "top", "largest", "biggest"],
+      "aliases": ["sabse zyada", "zyada", "sabse bada", "max", "highest", "most", "top", "maximum", "सबसे ज्यादा", "अधिकतम", "அதிகம்", "அதிக", "అత్యధిక", "ಅತಿ ಹೆಚ್ಚು", "ഏറ്റവും കൂടുതൽ"]
     },
     "min_agg": {
-      "english": ["lowest", "min", "least", "smallest", "low"],
-      "aliases": ["sabse kam", "kam", "low", "lowest", "min", "least", "सबसे कम", "न्यूनतम", "குறைந்த", "తక్కువ", "ಕಡಿಮೆ", "ഏറ്റവും കുറവ്"]
+      "english": ["lowest", "min", "minimum", "least", "smallest"],
+      "aliases": ["sabse kam", "lowest", "min", "minimum", "least", "smallest", "सबसे कम", "न्यूनतम", "குறைந்த", "తక్కువ", "ಕಡಿಮೆ", "ഏറ്റവും കുറവ്"]
     },
     "avg_agg": {
       "english": ["average", "avg", "mean"],
@@ -227,8 +218,9 @@
     "का", "की", "के", "है", "हैं", "को", "में", "से", "और", "क्या", "था", "थे",
     "la", "oda", "ku", "iruku", "irukku", "enna", "lo", "ki", "ni", "undi", "unnayi",
     "alli", "ge", "na", "ide", "il", "ude", "undu", "aanu",
-    "how", "many", "much", "what", "when", "where", "who", "which", "is", "are", "was",
-    "were", "show", "get", "my", "our", "for", "of", "in", "to", "a", "an", "and", "on",
-    "with", "this", "that", "tell", "give", "find", "me", "please", "did", "does", "do", "status"
+    "how", "many", "much", "what", "when", "where", "who", "which", "why", "is", "are", "was",
+    "were", "show", "get", "my", "our", "for", "of", "in", "to", "a", "an", "and", "on", "at", "by",
+    "from", "with", "this", "that", "tell", "give", "find", "me", "please", "did", "does", "do",
+    "status", "got", "has", "have", "had", "remain", "remains", "remaining", "any", "all", "total"
   ]
 }

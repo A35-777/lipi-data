@@ -1,7 +1,7 @@
 """
-lipi-data-mini (Gen 4.1) — Multi-Script NLP, Variable Script, Agglutinative
-South-Indian Stemming & Compound Intent Parser.
-Pure Python stdlib (zero heavy dependencies), ultra-fast (< 0.6 ms on CPU).
+lipi-data-mini (Gen 4, v4.1.0) — Multi-Script NLP, Variable Script,
+Agglutinative Stemming, Constraint Extraction & Answer-Type Parser.
+Pure Python stdlib (zero heavy dependencies), ultra-fast (< 1 ms on CPU).
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ from typing import Dict, List, Optional, Set, Tuple
 
 _SCRIPT_RANGES_IAST = re.compile(r"[āīūṛṝḷṃṁḥṅñṭḍṇśṣĀĪŪṚṜḶṂṀḤṄÑṬḌṆŚṢ]")
 
-# Unicode script block ranges for variable-script detection
 SCRIPT_RANGES: List[Tuple[str, re.Pattern]] = [
     ("devanagari", re.compile(r"[\u0900-\u097F]")),
     ("bengali", re.compile(r"[\u0980-\u09FF]")),
@@ -30,24 +29,9 @@ SCRIPT_RANGES: List[Tuple[str, re.Pattern]] = [
 ]
 
 SUPPORTED_SCRIPTS = {
-    "auto",
-    "romanized",
-    "native",
-    "mixed",
-    "latin",
-    "iast",
-    "devanagari",
-    "bengali",
-    "gurmukhi",
-    "gujarati",
-    "odia",
-    "tamil",
-    "telugu",
-    "kannada",
-    "malayalam",
-    "perso_arabic",
-    "shahmukhi",
-    "ol_chiki",
+    "auto", "romanized", "native", "mixed", "latin", "iast",
+    "devanagari", "bengali", "gurmukhi", "gujarati", "odia",
+    "tamil", "telugu", "kannada", "malayalam", "perso_arabic", "shahmukhi", "ol_chiki",
 }
 
 LANGUAGE_SCRIPTS: Dict[str, List[str]] = {
@@ -72,25 +56,50 @@ LANGUAGE_SCRIPTS: Dict[str, List[str]] = {
     "en": ["latin"],
 }
 
-# Agglutinative South-Indian native suffixes (longest first)
 _INDIC_AGGLUTINATIVE_SUFFIXES = (
-    # Tamil native
     "ப்பட்டன", "ப்பட்டது", "வர்கள்", "களில்", "களுக்கு", "களின்", "ங்கள்", "க்கள்", "கள்", "க்கு", "இல்", "உடன்", "ஆக",
-    # Telugu native
     "బడినవి", "ంచిన", "ులకు", "ులలో", "ులను", "ులు", "లకు", "లలో", "లను", "లు", "లో", "కు", "కి", "ని",
-    # Kannada native
     "ಲಾಗಿದೆ", "ಗಳನ್ನು", "ಗಳಲ್ಲಿ", "ಗಳಿಗೆ", "ಗಳು", "ಲ್ಲಿ", "ಗೆ", "ನ್ನು", "ದ",
-    # Malayalam native
     "പ്പെടുന്നു", "കളിൽ", "കളുടെ", "കൾക്ക്", "കൾ", "യിൽ", "യ്ക്ക്", "ക്ക്", "ന്റെ",
 )
-# Safe Romanized Dravidian suffixes (avoid short 2-char endings like -ge/-il/-la/-ki/-ku that corrupt English words!)
 _ROMAN_AGGLUTINATIVE_SUFFIXES = ("ukal", "ugal", "ngal", "alli", "ulu")
 
-_ID_RE = re.compile(r"\b(?:[A-Z]{2,5}-\d{2,6}(?:-\d+)?|[A-Za-z0-9]+-[A-Z0-9])\b")
+_ID_RE = re.compile(r"\b(?:[A-Z]{2,5}[-\s]?\d{2,6}(?:-\d+)?|[A-Za-z0-9]+-[A-Z0-9])\b", re.IGNORECASE)
+_YEAR_RE = re.compile(r"\b(20[0-3]\d)\b")
+_MONTH_MAP = {
+    "january": "jan", "jan": "jan",
+    "february": "feb", "feb": "feb",
+    "march": "mar", "mar": "mar",
+    "april": "apr", "apr": "apr",
+    "may": "may",
+    "june": "jun", "jun": "jun",
+    "july": "jul", "jul": "jul",
+    "august": "aug", "aug": "aug",
+    "september": "sep", "sept": "sep", "sep": "sep",
+    "october": "oct", "oct": "oct",
+    "november": "nov", "nov": "nov",
+    "december": "dec", "dec": "dec",
+}
+_NEGATION_RE = re.compile(
+    r"\b(?:not|without|excluding|except|never|neither|nahi|nhi|nahin|bina|mat|illai|ledu|kadu|alla)\b",
+    re.IGNORECASE,
+)
+_NO_PREFIX_RE = re.compile(r"\bno\s+(?:[a-z]+)", re.IGNORECASE)
+
+# Proper multi-word entities in queries (e.g. "XYZ Corp", "Shree Traders", "Acme Ltd")
+_CAP_ENTITY_RE = re.compile(
+    r"\b([A-Z][A-Za-z0-9&]*(?:\s+(?:Corp|Corporation|Ltd|Limited|Pvt|Inc|LLC|LLP|Group|Traders|Builders|Infra|Logistics|Industries|Packaging|Construction|Constructions|Steel|Motors|Enterprises|Solutions|Co|[A-Z][A-Za-z0-9&-]*)){1,3})\b"
+)
+_TITLE_STOP = {
+    "What", "When", "Where", "Who", "Which", "Why", "How", "Show", "Give", "Tell",
+    "Find", "List", "Compare", "Total", "Current", "Previous", "Last", "Next",
+    "Yesterday", "Today", "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+}
 
 
 def tokenize(text: str) -> List[str]:
-    """Unicode-safe tokenizer preserving all Indic scripts and splitting underscores for CSV columns."""
+    """Unicode-safe tokenizer preserving all Indic scripts and splitting underscores."""
     return [
         t
         for t in re.split(
@@ -103,7 +112,7 @@ def tokenize(text: str) -> List[str]:
 
 
 def strip_agglutinative_suffix(word: str) -> str:
-    """Light stemmer for agglutinative South Indian suffixes & English plurals without corrupting ASCII words."""
+    """Light stemmer for agglutinative South Indian suffixes & English plurals."""
     if len(word) <= 3:
         return word
     if not word.isascii():
@@ -164,6 +173,18 @@ def _squeeze_repeats(word: str) -> str:
 
 
 @dataclass
+class QueryConstraints:
+    required_ids: List[str] = field(default_factory=list)
+    required_entities: List[str] = field(default_factory=list)
+    required_years: List[str] = field(default_factory=list)
+    required_months: List[str] = field(default_factory=list)
+    time_period: Optional[str] = None  # last_year | last_month | this_month | yesterday | today
+    has_negation: bool = False
+    negated_phrase: Optional[str] = None
+    answer_type: str = "fact"          # money | quantity | date | person_org | location | reason | fact
+
+
+@dataclass
 class ParsedQuery:
     raw: str
     requested_script: str
@@ -174,14 +195,16 @@ class ParsedQuery:
     matched_aliases: List[Tuple[str, str]] = field(default_factory=list)
     fuzzy_matches: List[Tuple[str, str]] = field(default_factory=list)
     expanded_terms: List[str] = field(default_factory=list)
+    content_terms: List[str] = field(default_factory=list)  # Non-expanded query content words
     intent: str = "fact"
     time_filter: Optional[str] = None
     raw_nouns: List[str] = field(default_factory=list)
     entity_hints: List[str] = field(default_factory=list)
+    constraints: QueryConstraints = field(default_factory=QueryConstraints)
 
 
 class ConceptNLP:
-    """Fast, pure-Python multi-script concept mapper & compound query parser."""
+    """Fast, pure-Python multi-script concept mapper & constraint parser."""
 
     def __init__(self, concepts_path: Optional[Path] = None) -> None:
         path = concepts_path or (Path(__file__).resolve().parent / "data" / "concepts.json")
@@ -254,7 +277,6 @@ class ConceptNLP:
         return detected_scripts[0]
 
     def _match_token_to_concept(self, tok: str) -> Optional[Tuple[str, str, bool]]:
-        """Returns (concept_id, match_note, is_fuzzy) if matched."""
         if tok in self.word_index:
             return (self.word_index[tok], tok, False)
 
@@ -269,20 +291,113 @@ class ConceptNLP:
         if sq in self.squeezed_index:
             return (self.squeezed_index[sq], f"{tok}->{sq}", True)
 
-        # Indic prefix-root match (handles South Indian agglutinative inflections)
         if not tok.isascii() and len(tok) >= 4:
             for alias, cid in self.indic_aliases:
                 if len(alias) >= 4 and (tok.startswith(alias[:4]) or alias.startswith(tok[:4])):
                     if abs(len(tok) - len(alias)) <= 6:
                         return (cid, f"{tok}~{alias}", True)
 
-        # ASCII edit-distance <= 1
         if tok.isascii() and len(tok) >= 4 and tok not in self.stopwords:
             for alias, cid in self.ascii_aliases:
                 if abs(len(tok) - len(alias)) <= 1 and tok[0] == alias[0]:
                     if _edit_distance_le1(tok, alias):
                         return (cid, f"{tok}~{alias}", True)
         return None
+
+    def _extract_constraints(self, query: str, concepts_found: List[str], unmatched_nonstop: List[str]) -> QueryConstraints:
+        ql = query.lower()
+        toks = tokenize(query)
+
+        # 1. Explicit IDs (INV-882, inv 999, PO-4410, TRK-104, Resin-B)
+        req_ids: List[str] = []
+        for m in _ID_RE.finditer(query):
+            raw_id = re.sub(r"\s+", "-", m.group(0).strip().lower())
+            if raw_id not in req_ids:
+                req_ids.append(raw_id)
+
+        # 2. Explicit years & months
+        req_years = list(dict.fromkeys(_YEAR_RE.findall(query)))
+        req_months: List[str] = []
+        for t in toks:
+            if t in _MONTH_MAP and _MONTH_MAP[t] not in req_months:
+                req_months.append(_MONTH_MAP[t])
+
+        # Time period (parse BEFORE min/max!)
+        time_period: Optional[str] = None
+        if re.search(r"\b(?:last|previous)\s+year\b", ql):
+            time_period = "last_year"
+        elif "previous_month" in concepts_found or re.search(r"\b(?:last|previous)\s+month\b", ql):
+            time_period = "previous_month"
+        elif "current_month" in concepts_found or re.search(r"\b(?:this|current)\s+month\b", ql):
+            time_period = "current_month"
+        elif "yesterday" in concepts_found:
+            time_period = "yesterday"
+        elif "today" in concepts_found:
+            time_period = "today"
+
+        # 3. Multi-word capitalized entities (e.g., "XYZ Corp", "Shree Traders", "Acme Ltd")
+        req_entities: List[str] = []
+        for m in _CAP_ENTITY_RE.finditer(query):
+            ent = m.group(1).strip()
+            first = ent.split()[0]
+            if first in _TITLE_STOP:
+                parts = ent.split()[1:]
+                ent = " ".join(parts) if parts else ""
+            if ent and len(ent) >= 3:
+                ent_l = ent.lower()
+                if ent_l not in _MONTH_MAP and ent_l not in req_entities:
+                    req_entities.append(ent_l)
+
+        # Also check "from/for/of/by <Company>" when user didn't capitalize
+        for m in re.finditer(r"\b(?:from|not from|excluding|except|by|for|company|customer|vendor)\s+([a-z0-9][a-z0-9-]{2,24})\b", ql):
+            cand = m.group(1).strip()
+            if (
+                cand not in self.stopwords
+                and cand not in self.word_index
+                and cand not in _MONTH_MAP
+                and not cand.isdigit()
+                and cand not in req_entities
+            ):
+                req_entities.append(cand)
+
+        # 4. Negation detection (excluding benign idiom "nahi aaya" / "not received" which means pending)
+        has_neg = False
+        neg_phrase = None
+        if "neg_missing" not in concepts_found:
+            m_neg = _NEGATION_RE.search(ql) or _NO_PREFIX_RE.search(ql)
+            if m_neg:
+                has_neg = True
+                neg_phrase = m_neg.group(0).strip().lower()
+
+        # 5. Expected answer_type
+        cset = set(concepts_found)
+        if re.search(r"\b(?:who|driver|owner|manager|customer|vendor|supplier|person)\b", ql) or ("who_which" in cset and any(w in ql for w in ("driver", "who", "customer", "vendor", "supplier", "kaun", "kisne", "yaar", "evaru", "yaaru"))):
+            ans_type = "person_org"
+        elif re.search(r"\b(?:where|which\s+(?:depot|warehouse|city|plant|hub|bay|gate|branch)|depot|location)\b", ql):
+            ans_type = "location"
+        elif "reason_why" in cset or re.search(r"\b(?:why|reason|cause)\b", ql):
+            ans_type = "reason"
+        elif "date_when" in cset and "quantity" not in cset:
+            ans_type = "date"
+        elif "quantity" in cset and re.search(r"\b(?:din|days?|bags?|drums?|tons?|units?|rows?|invoices?|orders?|trucks?|maal|kitne\s+din)\b", ql):
+            ans_type = "quantity"
+        elif cset & {"receivables", "expenses", "salary", "profit_sales", "tax_gst", "bank_receipts", "utilities_rent", "neg_missing"} or re.search(r"\b(?:amount|billed|cost|price|fee|charge|worth|value|rupees?|inr|rs|balance|outstanding|total\s+bill)\b", ql):
+            ans_type = "money"
+        elif "quantity" in cset or (cset & {"bags", "trucks"} and not re.search(r"\b(which|where|who)\b", ql)):
+            ans_type = "quantity"
+        else:
+            ans_type = "fact"
+
+        return QueryConstraints(
+            required_ids=req_ids,
+            required_entities=req_entities,
+            required_years=req_years,
+            required_months=req_months,
+            time_period=time_period,
+            has_negation=has_neg,
+            negated_phrase=neg_phrase,
+            answer_type=ans_type,
+        )
 
     def parse(self, query: str, script: str = "auto") -> ParsedQuery:
         scripts = detect_scripts(query)
@@ -321,9 +436,11 @@ class ConceptNLP:
             elif tok not in self.stopwords:
                 unmatched_nonstop.append(tok)
 
-        # Preserve explicit IDs like INV-882, Resin-B, PO-4410 as strong entity hints
-        id_hints = [m.group(0).lower() for m in _ID_RE.finditer(query)]
-        entity_hints = list(dict.fromkeys(id_hints + [t for t in unmatched_nonstop if len(t) >= 3]))
+        constraints = self._extract_constraints(query, concepts_found, unmatched_nonstop)
+
+        # Preserve explicit IDs & non-stop tokens as entity hints
+        id_hints = list(constraints.required_ids)
+        entity_hints = list(dict.fromkeys(id_hints + constraints.required_entities + [t for t in unmatched_nonstop if len(t) >= 3]))
 
         # 3. Expand concepts to canonical English terms
         expanded: List[str] = []
@@ -343,32 +460,27 @@ class ConceptNLP:
                 seen.add(st)
                 expanded.append(st)
 
-        # 4. Compound time filter & intent classification
-        cset = set(concepts_found)
-        time_filter: Optional[str] = None
-        if "previous_month" in cset:
-            time_filter = "previous_month"
-        elif "current_month" in cset:
-            time_filter = "current_month"
-        elif "yesterday" in cset:
-            time_filter = "yesterday"
-        elif "today" in cset:
-            time_filter = "today"
+        # Content terms actually written by the user (non-stopword)
+        content_terms = list(dict.fromkeys(t for t in raw_tokens if t not in self.stopwords))
 
-        if "max_agg" in cset:
+        # 4. Time filter & intent classification (time expressions checked BEFORE min/max!)
+        cset = set(concepts_found)
+        time_filter: Optional[str] = constraints.time_period
+
+        if time_filter != "last_year" and "max_agg" in cset:
             intent = "max"
-        elif "min_agg" in cset:
+        elif time_filter != "last_year" and "min_agg" in cset and not (re.search(r"\blast\s+(?:year|month|week)\b", q_lower)):
             intent = "min"
         elif "avg_agg" in cset:
             intent = "avg"
-        elif "date_when" in cset and "quantity" not in cset:
+        elif constraints.answer_type == "date":
             intent = "date"
-        elif cset & {"receivables", "expenses", "salary", "profit_sales", "tax_gst", "neg_missing"}:
+        elif constraints.answer_type in ("person_org", "location", "reason"):
+            intent = constraints.answer_type
+        elif constraints.answer_type == "money":
             intent = "money"
-        elif "quantity" in cset:
+        elif constraints.answer_type == "quantity":
             intent = "quantity"
-        elif "who_which" in cset:
-            intent = "entity"
         else:
             intent = "fact"
 
@@ -389,8 +501,10 @@ class ConceptNLP:
             matched_aliases=matched_aliases,
             fuzzy_matches=fuzzy_matches,
             expanded_terms=expanded,
+            content_terms=content_terms,
             intent=intent,
             time_filter=time_filter,
             raw_nouns=raw_nouns,
             entity_hints=entity_hints,
+            constraints=constraints,
         )

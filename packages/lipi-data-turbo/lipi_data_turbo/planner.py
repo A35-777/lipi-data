@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 _RE_DOSSIER = re.compile(
-    r"(?:everything about|all about|details about|dossier for|profile of|about)\s+([A-Za-z0-9\s-]{3,40})",
+    r"(?:everything about|all about|details about|dossier for|profile of)\s+([A-Za-z0-9\s-]{3,40})",
     re.IGNORECASE,
 )
 _RE_DOSSIER_HI = re.compile(
