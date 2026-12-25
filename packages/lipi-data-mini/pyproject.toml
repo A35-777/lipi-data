@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lipi-data-mini"
-version = "4.1.0"
+version = "4.1.1"
 description = "Gen 4 ultra-light, fast, variable-script offline cross-language retrieval and extractive QA powered by lipi-lid."
 readme = "README.md"
 requires-python = ">=3.9"

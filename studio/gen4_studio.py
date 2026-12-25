@@ -1,9 +1,9 @@
 """
 Lipi Gen-4 Full-Family Studio — Native Windows x64 Desktop App
 Supports all three Gen 4 models side-by-side:
-  - lipi-data-mini  (v4.1.0) — Lightest & fastest (~24 KB wheel, ~0.7 ms)
-  - lipi-data       (v4.1.0) — Balanced phonetic + rich composer + SQL-like CSV
-  - lipi-data-turbo (v4.1.0) — Flagship hybrid BM25+LSA/RRF + verifier + Document Intelligence
+  - lipi-data-mini  (v4.1.1) — Lightest & fastest (~24 KB wheel, ~0.7 ms)
+  - lipi-data       (v4.1.1) — Balanced phonetic + rich composer + SQL-like CSV
+  - lipi-data-turbo (v4.1.1) — Flagship hybrid BM25+LSA/RRF + verifier + Document Intelligence
 
 100% Offline, On-Device, Zero LLM, Zero Cloud APIs.
 """

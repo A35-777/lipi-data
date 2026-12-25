@@ -1,4 +1,4 @@
-# Lipi Data — Gen 4 Family (`lipi-data-mini` · `lipi-data` · `lipi-data-turbo`)
+# Lipi Data — Gen 4.1 Family (`lipi-data-mini` · `lipi-data` · `lipi-data-turbo`)
 
 **Offline, on-device, zero-LLM cross-language retrieval, document intelligence, and tabular analytics for Indian languages + English enterprise documents — powered by [`lipi-lid`](https://github.com/A35-777/lipi).**
 
@@ -10,9 +10,9 @@ Ask questions in **Hindi, Hinglish, Tamil, Telugu, Kannada, Malayalam, Bengali, 
 
 | Package | Version | PyPI Install | Wheel Size | Index RAM | Messy OCR (15q, norm.) | Held-Out Adversarial FP | Avg Latency (CPU) | Best For |
 | :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`lipi-data-mini`** | `4.1.0` | `pip install lipi-data-mini` | **29.51 KB** | **388.5 KB** | **13/15 (86.7%)** | **0/32 (0.0%)** | **0.72 ms** | Edge devices, tiny footprint, fast keyword/SMS QA |
-| **`lipi-data`** | `4.1.0` | `pip install lipi-data` | **28.91 KB** | **783.0 KB** | **14/15 (93.3%)** | **0/32 (0.0%)** | **0.87 ms** | Phonetic/consonant recovery, SQL-like CSV analytics, rich composer |
-| **`lipi-data-turbo`** | `4.1.0` | `pip install lipi-data-turbo` | **37.39 KB** | **1,177.5 KB** | **14/15 (93.3%)** | **0/32 (0.0%)** | **1.28 ms** | Flagship hybrid BM25 + NumPy LSA/SVD + RRF, Knowledge Graph, Auto-JOIN, Verifier & Document Intelligence |
+| **`lipi-data-mini`** | `4.1.1` | `pip install lipi-data-mini` | **Knowledge Fabric** (lazy) | **388.5 KB** | **13/15 (86.7%)** | **0/32 (0.0%)** | **0.83 ms** | Edge devices, tiny footprint, fast keyword/SMS QA |
+| **`lipi-data`** | `4.1.1` | `pip install lipi-data` | **Fabric + Reasoners** | **782.7 KB** | **14/15 (93.3%)** | **0/32 (0.0%)** | **0.91 ms** | Phonetic recovery, SQL-like CSV analytics, `investigate()` reasoners |
+| **`lipi-data-turbo`** | `4.1.1` | `pip install lipi-data-turbo` | **Adaptive Investigator** | **1,177.5 KB** | **14/15 (93.3%)** | **0/32 (0.0%)** | **1.39 ms** | Flagship hybrid BM25 + LSA/SVD + RRF, bounded investigation loop, counterexample check |
 
 *(Core wheels exclude shared dependencies `lipi-lid` v2.0.2 ~9.66 MB int8 weights and `numpy` ~31 MB. Optional `argostranslate` extras stay out of default installs and can be toggled via `lipi-data setup` / `lipi-data-turbo setup`.)*
 
@@ -30,7 +30,8 @@ lipi-data/
 │   └── lipi-data-turbo/   # Gen 4 Flagship Turbo (v4.1.0)
 ├── tests/
 │   ├── test_gen4_suite.py              # 19-test offline regression suite (zero network)
-│   └── test_heldout_and_adversarial.py # 9-test held-out QA, conflict, JOIN, & 32-query adversarial suite
+│   ├── test_heldout_and_adversarial.py # 9-test held-out QA, conflict, JOIN, & 32-query adversarial suite
+│   └── test_gen41_cognitive_fabric.py  # 7-test Gen 4.1 Knowledge Fabric, QueryIR & Investigator suite
 ├── studio/
 │   ├── gen4_studio.py     # Native Windows x64 Desktop Studio (all 3 tiers side-by-side)
 │   └── LipiGen4Studio.spec

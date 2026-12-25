@@ -133,6 +133,7 @@ class LipiDataMini:
         self._detector = None
         self.docs: List[Dict[str, Any]] = []
         self.tables: List[TableAnalyzer] = []
+        self._fabric = None
 
         # Precomputed inverted BM25 index + flat metadata arrays (fast & tiny RAM)
         self._doc_lens: List[int] = []
@@ -161,13 +162,29 @@ class LipiDataMini:
 
             self._detector = Lipi.load()
 
+    @property
+    def fabric(self):
+        """Lazily build the Gen 4.1 Knowledge Fabric for graph/fact/temporal inspection."""
+        if self._fabric is None:
+            from .fabric import KnowledgeFabric
+            kf = KnowledgeFabric()
+            kf.build(self.docs)
+            for t in self.tables:
+                if hasattr(t, "name"):
+                    kf.register_table(t.name, "")
+            self._fabric = kf
+        return self._fabric
+
     def add_table(self, csv_text: str, name: str = "table.csv") -> TableAnalyzer:
         ta = TableAnalyzer(csv_text, name=name)
         self.tables.append(ta)
+        if self._fabric is not None:
+            self._fabric.register_table(name, csv_text)
         return ta
 
     def index_documents(self, docs: List[Dict[str, Any]]) -> None:
         """Build a fast inverted BM25 index with precomputed IDF & flat metadata."""
+        self._fabric = None
         self.docs = [normalize_document(d, idx=i) for i, d in enumerate(docs)]
         self._doc_lens = []
         self._postings = defaultdict(list)

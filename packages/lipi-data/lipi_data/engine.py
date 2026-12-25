@@ -77,6 +77,7 @@ class LipiData:
 
         self.docs: List[Dict[str, Any]] = []
         self.tables: List[AdvancedTableAnalyzer] = []
+        self._fabric = None
 
         # Precomputed inverted BM25 + char 3-gram + fast metadata arrays
         self._doc_lens: List[int] = []
@@ -126,6 +127,7 @@ class LipiData:
         return self._argos
 
     def index_documents(self, docs: List[Dict[str, Any]]) -> None:
+        self._fabric = None
         self.docs = []
         self._doc_lens = []
         self._postings = defaultdict(list)
@@ -166,6 +168,65 @@ class LipiData:
             (v, v) for v in self._vocab if v.isascii() and len(v) >= 4
         )
         self._avgdl = (sum(self._doc_lens) / len(self._doc_lens)) if self._doc_lens else 1.0
+
+    @property
+    def fabric(self):
+        """Lazily build the Gen 4.1 Knowledge Fabric over indexed documents & tables."""
+        if self._fabric is None:
+            from lipi_data_mini.fabric import KnowledgeFabric
+            kf = KnowledgeFabric()
+            kf.build(self.docs)
+            for t in self.tables:
+                kf.register_table(t.name, "")
+            self._fabric = kf
+        return self._fabric
+
+    def investigate(self, query: str, script: str = "auto"):
+        """Run Gen 4.1 structured QueryIR reasoning over Knowledge Fabric."""
+        from lipi_data_mini.fabric import compile_query_ir
+        from .reasoners import (
+            reason_contradictions,
+            reason_entity_facts,
+            reason_gaps,
+            reason_math_over_facts,
+            reason_summary,
+            reason_timeline,
+        )
+        ir = compile_query_ir(query, nlp=self.nlp, script=script)
+        if ir.goal == "contradiction":
+            return reason_contradictions(self.fabric, ir)
+        if ir.goal == "missing_info":
+            return reason_gaps(self.fabric, ir)
+        if ir.goal == "timeline":
+            return reason_timeline(self.fabric, ir)
+        if ir.goal == "summarize":
+            return reason_summary(self.fabric, ir)
+        if ir.goal == "dossier" and ir.required_entities:
+            ans = reason_entity_facts(self.fabric, ir, ir.required_entities[0])
+            if ans is not None:
+                return ans
+        if ir.aggregation in ("sum", "avg", "min", "max", "count") and not self.tables:
+            ans = reason_math_over_facts(self.fabric, ir)
+            if ans is not None:
+                return ans
+        res = self.search(query, script=script)
+        from lipi_data_mini.fabric import EvidenceRef, FabricAnswer
+        ev = [
+            EvidenceRef(doc_id=str(h.get("id", "")), doc_title=str(h.get("title", "")), span_text=str(h.get("text", "")))
+            for h in res.hits[:4]
+        ]
+        return FabricAnswer(
+            found=res.answer.found,
+            headline=res.answer.headline,
+            explanation=res.answer.explanation,
+            verification_label=res.answer.verification_status,
+            confidence=0.9 if res.answer.confidence == "HIGH" else (0.0 if not res.answer.found else 0.65),
+            query_ir=ir,
+            evidence=ev,
+            rows=res.answer.rows,
+            computation=res.answer.operation,
+            closest_passage=getattr(res.answer, "closest_passage", ""),
+        )
 
     def clear_cache(self) -> None:
         """Clear any persisted SHA-256 index cache from disk."""
