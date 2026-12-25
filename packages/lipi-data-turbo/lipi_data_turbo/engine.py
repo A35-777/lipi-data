@@ -27,6 +27,7 @@ from lipi_data.ingestion import IndexCache, SUPPORTED_EXTS, clean_messy_text, lo
 from lipi_data.phonetic import FastPhoneticIndex, normalize_messy_query
 from lipi_data.script_bridge import ScriptBridge
 from lipi_data_mini.analyzer import MONEY_RE
+from lipi_data_mini.engine import normalize_document
 from lipi_data_mini.nlp import ConceptNLP, tokenize
 
 from .doc_intelligence import DocumentReport, analyze_document, extract_embedded_tables
@@ -83,7 +84,7 @@ class LipiDataTurbo:
         self,
         docs: Optional[List[Dict[str, Any]]] = None,
         use_lid: bool = True,
-        use_cache: bool = True,
+        use_cache: bool = False,
         enable_neural: bool = False,
         lru_size: int = 128,
         lsa_dim: int = 48,
@@ -135,7 +136,7 @@ class LipiDataTurbo:
         cleaned: List[Dict[str, Any]] = []
         self.doc_reports = {}
         for idx, raw_doc in enumerate(docs):
-            d = dict(raw_doc)
+            d = normalize_document(raw_doc, idx=idx)
             raw_txt = str(d.get("text", ""))
             raw_title = str(d.get("title", f"Doc {idx+1}"))
             doc_id = str(d.get("id", f"DOC-{idx+1}"))
@@ -179,6 +180,13 @@ class LipiDataTurbo:
     def ask(self, query: str, script: str = "auto", top_k: int = 5) -> TurboResponse:
         """Multi-turn conversational query using coreference memory."""
         return self.search(query, script=script, top_k=top_k, use_memory=True)
+
+    def clear_cache(self) -> None:
+        """Clear any persisted SHA-256 index cache from disk."""
+        if self.file_cache is not None:
+            self.file_cache.clear_cache()
+        else:
+            IndexCache().clear_cache()
 
     def add_table(self, csv_text: str, name: str) -> None:
         self.tables.add_table(csv_text, name=name)
@@ -327,18 +335,19 @@ class LipiDataTurbo:
         tr = self.tables.answer(parsed)
         if tr is not None:
             ans = RichAnswer(
-                found=True,
+                found=tr.found,
                 headline=tr.headline,
                 explanation=tr.explanation,
                 intent=tr.intent,
-                confidence="VERIFIED",
-                score=100.0,
+                confidence="VERIFIED" if tr.found else "ABSTAIN",
+                score=100.0 if tr.found else 0.0,
                 source_id=tr.source,
                 source_title=f"Relational Table ({tr.operation})",
                 rows=tr.rows,
                 operation=tr.operation,
+                verification_status=tr.verification_status,
             )
-            ver = verify_answer(ans.headline, True, 100.0, ranked, tr.intent, is_computed=True)
+            ver = verify_answer(ans.headline, tr.found, ans.score, ranked, tr.intent, is_computed=tr.found)
             return ans, ver, ranked[:top_k], retrievers + ["relational_join"], parsed
 
         ans = compose_rich_answer(parsed, ranked)
@@ -351,9 +360,9 @@ class LipiDataTurbo:
         return ans, ver, ranked[:top_k], retrievers, parsed
 
     def _synthesize_net_cash(self) -> Tuple[RichAnswer, VerificationReport, List[Tuple[float, List[str], Dict[str, Any]]]]:
-        """Multi-hop financial formula: Net Cash = Payments Collected - Latest Expenses (abstains on conflicting expense records)."""
-        collected = None
-        collected_doc = None
+        """Multi-hop financial formula: Net Cash = Payments Collected - Latest Expenses (abstains on conflicting/ambiguous records)."""
+        collected_curr: List[Tuple[float, str, Dict[str, Any]]] = []
+        collected_any: List[Tuple[float, str, Dict[str, Any]]] = []
         expenses_curr: List[Tuple[float, str, Dict[str, Any]]] = []
         expenses_any: List[Tuple[float, str, Dict[str, Any]]] = []
         for doc in self.docs:
@@ -364,31 +373,43 @@ class LipiDataTurbo:
             val = _parse_money(m.group(0))
             if val is None:
                 continue
-            if ("payments received" in tl or "collected" in doc.get("text", "").lower()) and collected is None:
-                collected = (val, m.group(0))
-                collected_doc = doc
-            if doc.get("category") == "expenses":
+            if "payments received" in tl or "collected" in doc.get("text", "").lower():
+                if doc.get("time_bucket") == "current_month":
+                    collected_curr.append((val, m.group(0), doc))
+                collected_any.append((val, m.group(0), doc))
+            if doc.get("category") in ("expenses", "purchases_expenses"):
                 if doc.get("time_bucket") == "current_month":
                     expenses_curr.append((val, m.group(0), doc))
                 expenses_any.append((val, m.group(0), doc))
 
+        col_pool = collected_curr or collected_any
         exp_pool = expenses_curr or expenses_any
-        unique_exp_vals = {round(v, 2) for v, _, _ in exp_pool}
-        if collected is None or not exp_pool:
+        if not col_pool or not exp_pool:
             ans = RichAnswer(
                 found=False, headline="Insufficient data",
                 explanation="Need both a collected payments record and an expenses record.",
                 intent="net_cash", confidence="ABSTAIN", score=0.0, operation="MULTI_HOP",
             )
             return ans, VerificationReport(True, 0.0, "ABSTAIN"), []
-        if expenses_curr and len({round(v, 2) for v, _, _ in expenses_curr}) >= 2:
-            conflict_desc = " vs ".join(f"{d.get('id')}={r}" for _, r, d in expenses_curr)
+        if len({round(v, 2) for v, _, _ in col_pool}) >= 2:
+            conflict_desc = " vs ".join(f"{d.get('id')}={r}" for _, r, d in col_pool)
             ans = RichAnswer(
-                found=False, headline="Ambiguous expense records",
-                explanation=f"Conflicting current-month expense records found ({conflict_desc}); abstaining from net cash arithmetic.",
+                found=False, headline="Ambiguous collection records",
+                explanation=f"Multiple distinct collection records found ({conflict_desc}); abstaining from net cash arithmetic.",
                 intent="net_cash", confidence="CONFLICT", score=0.0, operation="MULTI_HOP_CONFLICT",
             )
             return ans, VerificationReport(True, 0.0, "CONFLICT"), []
+        if len({round(v, 2) for v, _, _ in exp_pool}) >= 2:
+            conflict_desc = " vs ".join(f"{d.get('id')}={r}" for _, r, d in exp_pool)
+            ans = RichAnswer(
+                found=False, headline="Ambiguous expense records",
+                explanation=f"Conflicting expense records found ({conflict_desc}); abstaining from net cash arithmetic.",
+                intent="net_cash", confidence="CONFLICT", score=0.0, operation="MULTI_HOP_CONFLICT",
+            )
+            return ans, VerificationReport(True, 0.0, "CONFLICT"), []
+
+        collected = (col_pool[0][0], col_pool[0][1])
+        collected_doc = col_pool[0][2]
 
         exp_val, exp_raw, expenses_doc = exp_pool[0]
         net = collected[0] - exp_val

@@ -8,7 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <script type="module">
+  import * as pdfjsLib from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.min.mjs";
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.worker.min.mjs";
+  window.pdfjsLib = pdfjsLib;
+</script>
   <style>
     :root {
       --bg: #03050a;
@@ -876,7 +880,7 @@
         <a href="#workspace">Live Lab</a>
         <a href="#architecture">Architecture</a>
         <a href="#library">SDK</a>
-        <a href="https://pypi.org/project/lipi-data-turbo/4.0.1/" target="_blank" rel="noopener" class="nav-cta">PyPI Gen 4 ↗</a>
+        <a href="https://pypi.org/project/lipi-data-turbo/4.1.0/" target="_blank" rel="noopener" class="nav-cta">PyPI Gen 4 ↗</a>
       </div>
     </div>
   </nav>
@@ -906,9 +910,9 @@
       <div class="install-shell">
         <div class="seg-tabs" id="installTabs">
           <div class="seg-pill" id="installPill"></div>
-          <button type="button" class="seg-btn" data-pkg="lipi-data-mini">MINI 4.0.2</button>
-          <button type="button" class="seg-btn" data-pkg="lipi-data">BASE 4.0.1</button>
-          <button type="button" class="seg-btn active" data-pkg="lipi-data-turbo">TURBO 4.0.1</button>
+          <button type="button" class="seg-btn" data-pkg="lipi-data-mini">MINI 4.1.0</button>
+          <button type="button" class="seg-btn" data-pkg="lipi-data">BASE 4.1.0</button>
+          <button type="button" class="seg-btn active" data-pkg="lipi-data-turbo">TURBO 4.1.0</button>
         </div>
         <div class="install-bar">
           <span><span class="p">$</span> <span class="install-cmd" id="installCmd">pip install lipi-data-turbo</span></span>
@@ -962,7 +966,7 @@
         <article class="tier-card spotlight reveal" style="--delay:0ms">
           <div class="tier-top">
             <span class="tier-badge mini">FASTEST · EDGE</span>
-            <span class="tier-ver">v4.0.2</span>
+            <span class="tier-ver">v4.1.0</span>
           </div>
           <h3>lipi-data-mini</h3>
           <p class="tier-desc">Ultra-light cross-language concept NLP, SMS/shorthand recovery, and BM25 extractive QA.</p>
@@ -983,7 +987,7 @@
         <article class="tier-card spotlight reveal" style="--delay:110ms">
           <div class="tier-top">
             <span class="tier-badge base">BALANCED · CORE</span>
-            <span class="tier-ver">v4.0.1</span>
+            <span class="tier-ver">v4.1.0</span>
           </div>
           <h3>lipi-data</h3>
           <p class="tier-desc">Phonetic &amp; consonant-skeleton recovery, PDF/folder ingestion, SQL-like CSV analytics, and rich answers.</p>
@@ -1004,7 +1008,7 @@
         <article class="tier-card featured spotlight reveal" style="--delay:220ms">
           <div class="tier-top">
             <span class="tier-badge turbo">FLAGSHIP · TURBO</span>
-            <span class="tier-ver">v4.0.1</span>
+            <span class="tier-ver">v4.1.0</span>
           </div>
           <h3>lipi-data-turbo</h3>
           <p class="tier-desc">Hybrid BM25 + NumPy LSA/SVD + RRF, Knowledge Graph, Auto-JOIN, Verifier &amp; Document Intelligence.</p>
@@ -1032,7 +1036,7 @@
       <div class="section-head reveal">
         <span class="eyebrow">Interactive In-Browser Lab</span>
         <h2>Drop any PDF or TXT. Watch every stage fire live.</h2>
-        <p class="section-sub">Files are parsed locally in browser RAM via <code>pdf.js</code> and <code>FileReader</code> — nothing ever leaves your device.</p>
+        <p class="section-sub">Interactive browser-side JS preview (mirrors the offline Python packages). Uploaded files are parsed locally in browser RAM via <code>pdf.js 4.8.69</code> (<code>isEvalSupported: false</code>) and <code>FileReader</code> — nothing ever leaves your device.</p>
       </div>
 
       <div class="workspace reveal">
@@ -1089,7 +1093,7 @@
           <div class="answer-hero" id="answerHero">
             <div class="ans-top">
               <span class="ans-eyebrow" id="ansEyebrow">DIRECT EXTRACTIVE ANSWER · ZERO LLM</span>
-              <span class="ans-badge" id="ansBadge">VERIFIED · HIGH</span>
+              <span class="ans-badge" id="ansBadge">GROUNDED · HIGH</span>
             </div>
             <div class="ans-value" id="ansValue">—</div>
             <div class="ans-exp" id="ansExp"></div>
@@ -1208,7 +1212,7 @@
       <h2>Stop paying LLM tokens for document search.</h2>
       <p>Run private, sub-millisecond cross-language retrieval on laptops, edge boxes, and air-gapped enterprise servers today.</p>
       <div class="hero-actions" style="margin-bottom:0;">
-        <a href="https://pypi.org/project/lipi-data-turbo/4.0.1/" target="_blank" rel="noopener" class="btn btn-primary">Install from PyPI ↗</a>
+        <a href="https://pypi.org/project/lipi-data-turbo/4.1.0/" target="_blank" rel="noopener" class="btn btn-primary">Install from PyPI ↗</a>
         <a href="https://github.com/A35-777/lipi" target="_blank" rel="noopener" class="btn btn-ghost">Star lipi-lid on GitHub</a>
       </div>
     </section>
@@ -1627,8 +1631,7 @@ print(engine.dossier(<span class="s">"Polymer Resin-B"</span>))`
 
     async function parsePdfFile(file) {
       if (!window.pdfjsLib) throw new Error("PDF.js is still loading — retry in a second.");
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-      const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
       const pages = [];
       for (let i = 1; i <= pdf.numPages; i++) {
         setUploadStatus(`Reading ${file.name} p.${i}/${pdf.numPages}…`, true, false);
@@ -1702,6 +1705,19 @@ print(engine.dossier(<span class="s">"Polymer Resin-B"</span>))`
       const qLow = q.toLowerCase();
       const rawEntity = tokenize(q).filter(t => t.length >= 4 && !STOPWORDS.has(t) && !NORMALIZATIONS[t] && !DOMAIN_TERMS[t]);
 
+      // Hard constraint check: required IDs (e.g. INV-999) and unknown entity tokens must match
+      const idMatches = q.match(/\b[A-Z]{2,5}[-_\s]?\d{2,6}\b/gi) || [];
+      const docLow = `${hit.title || ""} ${hit.text}`.toLowerCase();
+      for (const idTok of idMatches) {
+        const normId = idTok.toLowerCase().replace(/[\s_]+/g, "-");
+        if (!docLow.includes(idTok.toLowerCase()) && !docLow.includes(normId) && !docLow.replace(/[-_\s]+/g, "").includes(normId.replace(/-/g, ""))) {
+          return { found: false, value: "No reliable answer found", exp: `Required identifier '${idTok}' was not found in the indexed documents.`, badge: "ABSTAIN · 0%" };
+        }
+      }
+      if (rawEntity.length && !rawEntity.some(e => docLow.includes(e))) {
+        return { found: false, value: "No reliable answer found", exp: "Query entities were not grounded in the indexed documents.", badge: "ABSTAIN · 0%" };
+      }
+
       // Prefer sentence matching entity hint (e.g. Shree Traders, Polymer Resin-B)
       let bestSent = sentences[0] || hit.text;
       let bestScore = -1;
@@ -1720,15 +1736,21 @@ print(engine.dossier(<span class="s">"Polymer Resin-B"</span>))`
 
       const wantMoney = /kharch|payment|baaki|baki|pending|pais|pyse|selavu|ಖರ್ಚು|ఖర్చు|khoroch|overdue|receiv|expense|spend/.test(qLow) || expandedTerms.some(t => ["expenses","receivables","payment"].includes(t));
       let val = "";
-      if (wantMoney && moneyMatch) val = moneyMatch[0];
-      else if (qtyMatch && !wantMoney) val = qtyMatch[0];
-      else if (moneyMatch) val = moneyMatch[0];
-      else if (qtyMatch) val = qtyMatch[0];
-      else if (dateMatch) val = dateMatch[0];
-      else val = bestSent.slice(0, 68) + (bestSent.length > 68 ? "…" : "");
+      let typed = false;
+      if (wantMoney && moneyMatch) { val = moneyMatch[0]; typed = true; }
+      else if (qtyMatch && !wantMoney) { val = qtyMatch[0]; typed = true; }
+      else if (moneyMatch) { val = moneyMatch[0]; typed = true; }
+      else if (qtyMatch) { val = qtyMatch[0]; typed = true; }
+      else if (dateMatch) { val = dateMatch[0]; typed = true; }
+      else if (wantMoney) {
+        return { found: false, value: "No reliable answer found", exp: `Closest passage had no verifiable monetary figure: "${bestSent}"`, badge: "ABSTAIN · 0%" };
+      } else {
+        val = bestSent.slice(0, 68) + (bestSent.length > 68 ? "…" : "");
+      }
 
       const confPct = Math.min(99, Math.round(78 + Math.min(hit.score, 7) * 3));
-      return { found: true, value: val, exp: bestSent, badge: `VERIFIED · ${confPct}%` };
+      const label = typed ? "VERIFIED" : "FOUND IN SOURCE";
+      return { found: true, value: val, exp: bestSent, badge: `${label} · ${confPct}%` };
     }
 
     function highlightTerms(text, terms) {

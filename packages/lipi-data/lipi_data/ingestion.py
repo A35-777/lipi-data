@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 
 SUPPORTED_EXTS = {".pdf", ".txt", ".md", ".csv", ".json"}
+MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024  # 50 MB safety cap
 
 _RE_HYPHEN_WRAP = re.compile(r"([A-Za-z])-\s*\n\s*([a-z])")
 _RE_PAGE_NOISE = re.compile(
@@ -131,6 +133,13 @@ def _file_hash(path: Path) -> str:
 
 def load_file(path: Path) -> Tuple[List[Dict[str, Any]], Optional[str]]:
     ext = path.suffix.lower()
+    if ext not in SUPPORTED_EXTS:
+        raise ValueError(f"Unsupported file extension '{ext}'. Supported: {sorted(SUPPORTED_EXTS)}")
+    size = path.stat().st_size
+    if size > MAX_FILE_SIZE_BYTES:
+        raise ValueError(f"File '{path.name}' ({size} bytes) exceeds 50 MB safety limit.")
+    if size == 0:
+        raise ValueError(f"File '{path.name}' is empty.")
     chunks: List[Dict[str, Any]] = []
     raw_csv: Optional[str] = None
 
@@ -231,7 +240,7 @@ def load_file(path: Path) -> Tuple[List[Dict[str, Any]], Optional[str]]:
 
 
 class IndexCache:
-    """Tiny SHA-256 JSON cache so large enterprise folders load instantly."""
+    """Opt-in SHA-256 JSON cache with restrictive permissions and clear_cache()."""
 
     def __init__(self, cache_path: Optional[Path] = None) -> None:
         self.path = cache_path or (Path.home() / ".lipi_data_index_cache.json")
@@ -242,14 +251,30 @@ class IndexCache:
             except Exception:
                 self._data = {}
 
+    def _save(self) -> None:
+        try:
+            self.path.write_text(json.dumps(self._data, ensure_ascii=False), encoding="utf-8")
+            try:
+                os.chmod(self.path, 0o600)
+            except Exception:
+                pass
+        except Exception:
+            pass
+
+    def clear_cache(self) -> None:
+        """Delete all cached plaintext chunks from memory and disk."""
+        self._data = {}
+        try:
+            if self.path.exists():
+                self.path.unlink()
+        except Exception:
+            pass
+
     def invalidate(self, path: Path) -> None:
         key = str(path.resolve())
         if key in self._data:
             del self._data[key]
-            try:
-                self.path.write_text(json.dumps(self._data, ensure_ascii=False), encoding="utf-8")
-            except Exception:
-                pass
+            self._save()
 
     def get_or_load(self, path: Path) -> Tuple[List[Dict[str, Any]], Optional[str], bool]:
         key = str(path.resolve())
@@ -259,8 +284,5 @@ class IndexCache:
             return entry["chunks"], entry.get("raw_csv"), True
         chunks, raw_csv = load_file(path)
         self._data[key] = {"hash": fhash, "chunks": chunks, "raw_csv": raw_csv}
-        try:
-            self.path.write_text(json.dumps(self._data, ensure_ascii=False), encoding="utf-8")
-        except Exception:
-            pass
+        self._save()
         return chunks, raw_csv, False

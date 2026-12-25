@@ -50,6 +50,10 @@ class RichAnswer:
     related_facts: List[str] = field(default_factory=list)
     rows: List[Dict[str, Any]] = field(default_factory=list)
     operation: str = "EXTRACTIVE"
+    closest_passage: str = ""
+    verification_status: str = "UNVERIFIED"
+    missing_constraints: List[str] = field(default_factory=list)
+    conflicts: List[Dict[str, Any]] = field(default_factory=list)
 
     def format_table(self) -> str:
         """Render rows as a crisp ASCII mini-table for CLI output."""
@@ -125,6 +129,54 @@ def compose_rich_answer(
         base.headline = re.sub(r"[,.;:\s]+$", "", base.headline)
     base.key_figures = [re.sub(r"[,.;:\s]+$", "", k) for k in base.key_figures]
 
+    # 2b. Metadata-free cross-document conflict detection (for money queries)
+    conflicts: List[Dict[str, Any]] = []
+    if base.found and base.intent == "money" and len(hits) >= 2:
+        doc_vals: List[Tuple[str, str, float, str]] = []
+        seen_doc_ids = set()
+        for sc, matched, doc in hits[:4]:
+            did = str(doc.get("id", ""))
+            if did in seen_doc_ids:
+                continue
+            m = MONEY_RE.search(doc.get("text", ""))
+            if m:
+                val = _money_to_float(m.group(0))
+                if val is not None and sc >= hits[0][0] * 0.55:
+                    seen_doc_ids.add(did)
+                    doc_vals.append((did, str(doc.get("title", did)), val, m.group(0)))
+        if len(doc_vals) >= 2:
+            v0 = doc_vals[0][2]
+            v1 = doc_vals[1][2]
+            # Flag conflict if two equally relevant docs give materially different totals for same topic/period
+            same_tb = (hits[0][2].get("time_bucket", "") == hits[1][2].get("time_bucket", ""))
+            same_cat = (hits[0][2].get("category", "") == hits[1][2].get("category", ""))
+            if same_tb and same_cat and abs(v0 - v1) / max(1.0, max(v0, v1)) > 0.01:
+                conflicts = [
+                    {"doc_id": doc_vals[0][0], "title": doc_vals[0][1], "value": doc_vals[0][3]},
+                    {"doc_id": doc_vals[1][0], "title": doc_vals[1][1], "value": doc_vals[1][3]},
+                ]
+                return RichAnswer(
+                    found=True,
+                    headline=f"CONFLICT: {doc_vals[0][3]} vs {doc_vals[1][3]}",
+                    explanation=(
+                        f"Conflicting figures found across documents: "
+                        f"{doc_vals[0][1]} reports {doc_vals[0][3]}, while {doc_vals[1][1]} reports {doc_vals[1][3]}."
+                    ),
+                    intent="conflict",
+                    confidence="LOW",
+                    score=base.score,
+                    source_id=f"{doc_vals[0][0]} | {doc_vals[1][0]}",
+                    source_title="Conflicting source records",
+                    key_figures=[doc_vals[0][3], doc_vals[1][3]],
+                    rows=[
+                        {"Document": doc_vals[0][1][:40], "Reported": doc_vals[0][3]},
+                        {"Document": doc_vals[1][1][:40], "Reported": doc_vals[1][3]},
+                    ],
+                    operation="CONFLICT_DETECTED",
+                    verification_status="CONFLICT",
+                    conflicts=conflicts,
+                )
+
     # 3. Enrich list / breakdown queries with structured rows
     rows: List[Dict[str, Any]] = []
     is_list = any(w in ql for w in ("list", "all ", "breakdown", "show all", "details", "sabhi", "saare"))
@@ -159,5 +211,9 @@ def compose_rich_answer(
         key_figures=base.key_figures,
         related_facts=base.related_facts,
         rows=rows[:8],
-        operation="LIST_TABLE" if rows else "EXTRACTIVE",
+        operation="LIST_TABLE" if rows else ("ABSTAIN" if not base.found else "EXTRACTIVE"),
+        closest_passage=getattr(base, "closest_passage", ""),
+        verification_status="VERIFIED" if base.found and base.confidence in ("HIGH", "MEDIUM") else getattr(base, "verification_status", "ABSTAIN"),
+        missing_constraints=getattr(base, "missing_constraints", []),
+        conflicts=conflicts,
     )

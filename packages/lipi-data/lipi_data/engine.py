@@ -20,6 +20,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from lipi_data_mini.engine import normalize_document
 from lipi_data_mini.nlp import ConceptNLP, ParsedQuery, strip_agglutinative_suffix, tokenize
 
 from .analytics import AdvancedTableAnalyzer, TableResult
@@ -63,7 +64,7 @@ class LipiData:
         self,
         docs: Optional[List[Dict[str, Any]]] = None,
         use_lid: bool = True,
-        use_cache: bool = True,
+        use_cache: bool = False,
     ) -> None:
         self.nlp = ConceptNLP()
         self.phonetic_index = FastPhoneticIndex(self.nlp.ascii_aliases)
@@ -135,7 +136,7 @@ class LipiData:
         self._doc_outstanding = []
 
         for idx, raw_doc in enumerate(docs):
-            doc = dict(raw_doc)
+            doc = normalize_document(raw_doc, idx=idx)
             title = clean_messy_text(str(doc.get("title", "")))
             text = clean_messy_text(str(doc.get("text", "")))
             doc["title"] = title
@@ -165,6 +166,13 @@ class LipiData:
             (v, v) for v in self._vocab if v.isascii() and len(v) >= 4
         )
         self._avgdl = (sum(self._doc_lens) / len(self._doc_lens)) if self._doc_lens else 1.0
+
+    def clear_cache(self) -> None:
+        """Clear any persisted SHA-256 index cache from disk."""
+        if self.cache is not None:
+            self.cache.clear_cache()
+        else:
+            IndexCache().clear_cache()
 
     def add_table(self, csv_text: str, name: str = "table.csv") -> AdvancedTableAnalyzer:
         ta = AdvancedTableAnalyzer(csv_text, name=name)
@@ -224,24 +232,23 @@ class LipiData:
                 scores[idx] += idf * (tf_part + (1.4 if title_hits and idx in title_hits else 0.0))
                 matched[idx].append(term)
 
-        # Fast char 3-gram title boost + precomputed category/time boosts (avoid boosting zero-overlap docs)
+        # Fast char 3-gram title boost + precomputed category/time boosts (only boost when lexical hit exists)
         q_ngrams = char_ngrams(" ".join(all_terms), 3)
         cset = set(parsed.concepts)
         t_filter = parsed.time_filter
         want_neg = "neg_missing" in cset
         for idx in range(len(self.docs)):
-            has_lex = idx in scores
+            if idx not in scores:
+                continue
             cat = self._doc_cats[idx]
             if cat and cat in cset:
                 scores[idx] += 4.5
-                has_lex = True
             sim = dice_similarity(q_ngrams, self._title_ngrams[idx])
             if sim >= 0.25:
                 scores[idx] += sim * 2.5
-                has_lex = True
-            if has_lex and t_filter and self._doc_tbs[idx] == t_filter:
+            if t_filter and self._doc_tbs[idx] == t_filter:
                 scores[idx] += 5.0
-            if has_lex and want_neg and self._doc_outstanding[idx]:
+            if want_neg and self._doc_outstanding[idx]:
                 scores[idx] += 4.0
 
         return sorted(
@@ -369,16 +376,17 @@ class LipiData:
             tr: Optional[TableResult] = table.answer(parsed)
             if tr is not None:
                 rich_ans = RichAnswer(
-                    found=True,
+                    found=tr.found,
                     headline=tr.headline,
                     explanation=tr.explanation,
                     intent=tr.intent,
-                    confidence="HIGH",
-                    score=100.0,
+                    confidence="HIGH" if tr.found else "NOT_FOUND",
+                    score=100.0 if tr.found else 0.0,
                     source_id=tr.source,
                     source_title=f"Structured table ({tr.operation})",
                     rows=tr.rows,
                     operation=tr.operation,
+                    verification_status=tr.verification_status,
                 )
                 break
         if rich_ans is None:

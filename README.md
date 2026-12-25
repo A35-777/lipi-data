@@ -8,11 +8,11 @@ Ask questions in **Hindi, Hinglish, Tamil, Telugu, Kannada, Malayalam, Bengali, 
 
 ## Gen 4 Model Family
 
-| Package | Version | PyPI Install | Wheel Size | Index RAM | Messy OCR (15q, norm.) | Avg Latency (CPU) | Best For |
-| :--- | :---: | :--- | :---: | :---: | :---: | :---: | :--- |
-| **`lipi-data-mini`** | `4.0.2` | `pip install lipi-data-mini` | **23.47 KB** | **342.3 KB** | **13/15 (86.7%)** | **0.80 ms** | Edge devices, tiny footprint, fast keyword/SMS QA |
-| **`lipi-data`** | `4.0.1` | `pip install lipi-data` | **26.96 KB** | **711.2 KB** | **15/15 (100.0%)** | **0.83 ms** | Phonetic/consonant recovery, SQL-like CSV analytics, rich composer |
-| **`lipi-data-turbo`** | `4.0.1` | `pip install lipi-data-turbo` | **36.40 KB** | **1,107.3 KB** | **15/15 (100.0%)** | **1.08 ms** | Flagship hybrid BM25 + NumPy LSA/SVD + RRF, Knowledge Graph, Auto-JOIN, Verifier & Document Intelligence |
+| Package | Version | PyPI Install | Wheel Size | Index RAM | Messy OCR (15q, norm.) | Held-Out Adversarial FP | Avg Latency (CPU) | Best For |
+| :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`lipi-data-mini`** | `4.1.0` | `pip install lipi-data-mini` | **29.51 KB** | **388.5 KB** | **13/15 (86.7%)** | **0/32 (0.0%)** | **0.72 ms** | Edge devices, tiny footprint, fast keyword/SMS QA |
+| **`lipi-data`** | `4.1.0` | `pip install lipi-data` | **28.91 KB** | **783.0 KB** | **14/15 (93.3%)** | **0/32 (0.0%)** | **0.87 ms** | Phonetic/consonant recovery, SQL-like CSV analytics, rich composer |
+| **`lipi-data-turbo`** | `4.1.0` | `pip install lipi-data-turbo` | **37.39 KB** | **1,177.5 KB** | **14/15 (93.3%)** | **0/32 (0.0%)** | **1.28 ms** | Flagship hybrid BM25 + NumPy LSA/SVD + RRF, Knowledge Graph, Auto-JOIN, Verifier & Document Intelligence |
 
 *(Core wheels exclude shared dependencies `lipi-lid` v2.0.2 ~9.66 MB int8 weights and `numpy` ~31 MB. Optional `argostranslate` extras stay out of default installs and can be toggled via `lipi-data setup` / `lipi-data-turbo setup`.)*
 
@@ -25,11 +25,12 @@ Ask questions in **Hindi, Hinglish, Tamil, Telugu, Kannada, Malayalam, Bengali, 
 ```text
 lipi-data/
 ├── packages/
-│   ├── lipi-data-mini/    # Gen 4 Mini (v4.0.2)
-│   ├── lipi-data/         # Gen 4 Base (v4.0.1)
-│   └── lipi-data-turbo/   # Gen 4 Flagship Turbo (v4.0.1)
+│   ├── lipi-data-mini/    # Gen 4 Mini (v4.1.0)
+│   ├── lipi-data/         # Gen 4 Base (v4.1.0)
+│   └── lipi-data-turbo/   # Gen 4 Flagship Turbo (v4.1.0)
 ├── tests/
-│   └── test_gen4_suite.py # 19-test offline regression suite (zero network)
+│   ├── test_gen4_suite.py              # 19-test offline regression suite (zero network)
+│   └── test_heldout_and_adversarial.py # 9-test held-out QA, conflict, JOIN, & 32-query adversarial suite
 ├── studio/
 │   ├── gen4_studio.py     # Native Windows x64 Desktop Studio (all 3 tiers side-by-side)
 │   └── LipiGen4Studio.spec
@@ -70,6 +71,7 @@ print(res.answer.headline, "|", res.verification.label)
 
 ```bash
 python tests/test_gen4_suite.py
+python tests/test_heldout_and_adversarial.py
 ```
 
 ### Run the 3-Tier Benchmark

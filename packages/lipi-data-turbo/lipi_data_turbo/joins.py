@@ -54,16 +54,42 @@ class MultiTableEngine:
         rt = self.tables[right_name]
         r_key_col = next((c for c in rt.columns if c.lower() == join_key.lower()), join_key)
 
-        r_index: Dict[str, Dict[str, str]] = {}
-        dup_keys: List[str] = []
+        # Group right-table rows by join key so one-to-many relationships aggregate
+        # numeric columns cleanly instead of silently dropping duplicate keys.
+        r_groups: Dict[str, List[Dict[str, str]]] = {}
         for rr in rt.rows:
             k = str(rr.get(r_key_col, "")).strip().lower()
             if not k:
                 continue  # Never join blank keys onto blank keys
-            if k in r_index:
-                dup_keys.append(k)
+            r_groups.setdefault(k, []).append(rr)
+
+        r_index: Dict[str, Dict[str, str]] = {}
+        agg_keys = 0
+        for k, group_rows in r_groups.items():
+            if len(group_rows) == 1:
+                r_index[k] = group_rows[0]
                 continue
-            r_index[k] = rr
+            agg_keys += 1
+            merged_r: Dict[str, str] = {}
+            for col in rt.columns:
+                if col.lower() == join_key.lower():
+                    merged_r[col] = group_rows[0].get(col, "")
+                elif col in rt.numeric_cols:
+                    vals = []
+                    for gr in group_rows:
+                        s_val = str(gr.get(col, "")).replace(",", "").strip()
+                        try:
+                            vals.append(float(s_val))
+                        except ValueError:
+                            pass
+                    total_v = sum(vals)
+                    merged_r[col] = f"{int(round(total_v))}" if abs(total_v - round(total_v)) < 1e-6 else f"{total_v:.2f}"
+                else:
+                    merged_r[col] = next(
+                        (str(gr.get(col, "")).strip() for gr in group_rows if str(gr.get(col, "")).strip()),
+                        "",
+                    )
+            r_index[k] = merged_r
 
         joined_cols = list(lt.columns)
         l_col_set = {c.lower() for c in joined_cols}
@@ -90,9 +116,9 @@ class MultiTableEngine:
             joined_rows.append(merged)
 
         warn_parts: List[str] = []
-        if dup_keys:
+        if agg_keys:
             warn_parts.append(
-                f"Right table '{right_name}' has duplicate join key(s) ({len(dup_keys)} skipped to prevent financial double-counting)."
+                f"Aggregated {agg_keys} one-to-many join key(s) in '{right_name}' without double-counting '{left_name}' rows."
             )
         if missing_count:
             warn_parts.append(f"{missing_count} left row(s) had no match in '{right_name}'.")
