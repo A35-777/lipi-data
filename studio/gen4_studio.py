@@ -29,10 +29,10 @@ try:
 except Exception:
     pass
 
-from lipi_data import LipiData
-from lipi_data_mini import LipiDataMini
+from lipi_data import LipiData, __version__ as BASE_VER
+from lipi_data_mini import LipiDataMini, __version__ as MINI_VER
 from lipi_data_mini.nlp import tokenize
-from lipi_data_turbo import LipiDataTurbo
+from lipi_data_turbo import LipiDataTurbo, __version__ as TURBO_VER
 
 # Palette
 BG = "#070C17"
@@ -233,7 +233,7 @@ def _find_concepts_path() -> Optional[Path]:
 class Gen4FullFamilyStudio:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
-        self.root.title("Lipi Gen-4 Studio — mini 4.0.2 · base 4.0.1 · turbo 4.0.1 (Windows x64)")
+        self.root.title(f"Lipi Gen-4.1 Studio — mini {MINI_VER} · base {BASE_VER} · turbo {TURBO_VER} (Windows x64)")
         self.root.geometry("1340x860")
         self.root.minsize(1080, 700)
         self.root.configure(bg=BG)
@@ -306,10 +306,10 @@ class Gen4FullFamilyStudio:
         left_h = tk.Frame(hdr, bg=SIDEBAR)
         left_h.pack(side="left")
         tk.Label(left_h, text=" लि ", font=("Segoe UI", 12, "bold"), fg=SKY, bg="#0F2540", padx=4, pady=2).pack(side="left", padx=(0, 10))
-        tk.Label(left_h, text="Lipi Gen-4 Studio", font=("Segoe UI", 15, "bold"), fg=TEXT, bg=SIDEBAR).pack(side="left")
-        tk.Label(left_h, text=" MINI 4.0.2 ", font=("Consolas", 8, "bold"), fg=EMERALD, bg="#064E3B", pady=3).pack(side="left", padx=(10, 4))
-        tk.Label(left_h, text=" BASE 4.0.1 ", font=("Consolas", 8, "bold"), fg=SKY, bg="#0C4A6E", pady=3).pack(side="left", padx=4)
-        tk.Label(left_h, text=" TURBO 4.0.1 ", font=("Consolas", 8, "bold"), fg=VIOLET, bg="#312E81", pady=3).pack(side="left", padx=4)
+        tk.Label(left_h, text="Lipi Gen-4.1 Studio", font=("Segoe UI", 15, "bold"), fg=TEXT, bg=SIDEBAR).pack(side="left")
+        tk.Label(left_h, text=f" MINI {MINI_VER} ", font=("Consolas", 8, "bold"), fg=EMERALD, bg="#064E3B", pady=3).pack(side="left", padx=(10, 4))
+        tk.Label(left_h, text=f" BASE {BASE_VER} ", font=("Consolas", 8, "bold"), fg=SKY, bg="#0C4A6E", pady=3).pack(side="left", padx=4)
+        tk.Label(left_h, text=f" TURBO {TURBO_VER} ", font=("Consolas", 8, "bold"), fg=VIOLET, bg="#312E81", pady=3).pack(side="left", padx=4)
 
         right_h = tk.Frame(hdr, bg=SIDEBAR)
         right_h.pack(side="right")
@@ -395,9 +395,9 @@ class Gen4FullFamilyStudio:
         self.tier_btns: Dict[str, tk.Button] = {}
         for key, label, col in [
             ("compare", "⚡ Compare All 3", AMBER),
-            ("mini", "MINI 4.0.2", EMERALD),
-            ("base", "BASE 4.0.1", SKY),
-            ("turbo", "TURBO 4.0.1", VIOLET),
+            ("mini", f"MINI {MINI_VER}", EMERALD),
+            ("base", f"BASE {BASE_VER}", SKY),
+            ("turbo", f"TURBO {TURBO_VER}", VIOLET),
         ]:
             b = tk.Button(
                 tier_bar, text=label, font=("Segoe UI", 9, "bold"),
@@ -453,9 +453,9 @@ class Gen4FullFamilyStudio:
         self.compare_frame.columnconfigure(2, weight=1)
         self.compare_cards: Dict[str, Dict[str, tk.Label]] = {}
         for col, (k, title, col_hex, sub) in enumerate([
-            ("mini", "MINI  4.0.2  ·  LIGHTEST", EMERALD, "22.8 KB wheel · BM25 + SMS/OCR"),
-            ("base", "BASE  4.0.1  ·  BALANCED", SKY, "Phonetic + SQL CSV + Rich Composer"),
-            ("turbo", "TURBO  4.0.1  ·  FLAGSHIP", VIOLET, "Hybrid RRF + Verifier + Doc Intelligence"),
+            ("mini", f"MINI  {MINI_VER}  ·  LIGHTEST", EMERALD, "Knowledge Fabric · BM25 + Constraints"),
+            ("base", f"BASE  {BASE_VER}  ·  BALANCED", SKY, "Fabric + Reasoners + SQL CSV"),
+            ("turbo", f"TURBO  {TURBO_VER}  ·  FLAGSHIP", VIOLET, "Adaptive Investigator + Hybrid RRF"),
         ]):
             card = tk.Frame(self.compare_frame, bg=CARD, padx=14, pady=12, highlightbackground=col_hex, highlightthickness=2)
             card.grid(row=0, column=col, sticky="nsew", padx=(0 if col == 0 else 5, 0 if col == 2 else 5))
@@ -554,7 +554,7 @@ class Gen4FullFamilyStudio:
         top.pack(fill="x", pady=(4, 10))
         tk.Label(
             top,
-            text="Warmed Head-to-Head Benchmark: MINI 4.0.2 vs BASE 4.0.1 vs TURBO 4.0.1 (33 Clean Multi-Script + 15 Messy OCR/SMS)",
+            text=f"Warmed Head-to-Head Benchmark: MINI {MINI_VER} vs BASE {BASE_VER} vs TURBO {TURBO_VER} (33 Clean Multi-Script + 15 Messy OCR/SMS)",
             font=("Segoe UI", 10, "bold"), fg=TEXT, bg=SURFACE, anchor="w",
         ).pack(side="left", fill="x", expand=True)
         self.run_bench_btn = tk.Button(
@@ -611,7 +611,7 @@ class Gen4FullFamilyStudio:
         def worker():
             for eng in self.engines.values():
                 eng.load_detector()
-            self.root.after(0, lambda: self.status_lbl.config(text="● All 3 Gen-4 tiers + lipi-lid ready", fg=EMERALD))
+            self.root.after(0, lambda: self.status_lbl.config(text=f"● All 3 Gen-4.1 ({MINI_VER}) tiers + lipi-lid ready", fg=EMERALD))
             self.root.after(0, self.on_search)
             self.root.after(0, self._render_doc_report)
 
@@ -1019,15 +1019,15 @@ class Gen4FullFamilyStudio:
                 }
 
             rows = [
-                eval_tier("MINI  4.0.2", lambda ds: LipiDataMini(docs=ds, concepts_path=self.concepts_path)),
-                eval_tier("BASE  4.0.1", lambda ds: LipiData(docs=ds)),
-                eval_tier("TURBO 4.0.1", lambda ds: LipiDataTurbo(docs=ds)),
+                eval_tier(f"MINI  {MINI_VER}", lambda ds: LipiDataMini(docs=ds, concepts_path=self.concepts_path)),
+                eval_tier(f"BASE  {BASE_VER}", lambda ds: LipiData(docs=ds)),
+                eval_tier(f"TURBO {TURBO_VER}", lambda ds: LipiDataTurbo(docs=ds)),
             ]
 
             def show():
                 self.bench_out.config(state="normal")
                 self.bench_out.delete("1.0", "end")
-                self.bench_out.insert("end", "=== LIPI GEN-4 FULL-FAMILY BENCHMARK (48 QUERIES · ZERO LLM · CPU) ===\n\n", "head")
+                self.bench_out.insert("end", "=== LIPI GEN-4.1 FULL-FAMILY BENCHMARK (48 QUERIES · ZERO LLM · CPU) ===\n\n", "head")
                 hdr = f"{'MODEL':<13} | {'IDX RAM':>9} | {'CLEAN TOP-1':>11} | {'CLEAN ANS':>9} | {'MESSY OCR':>9} | {'AVG MS':>7} | {'P95 MS':>7}\n"
                 self.bench_out.insert("end", hdr, "head")
                 self.bench_out.insert("end", "-" * len(hdr) + "\n")
