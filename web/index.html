@@ -5,21 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lipi Data Gen 4.5 — Offline Multilingual Document Intelligence</title>
   <meta name="description" content="Ask PDFs, Excel, CSV, JSON, HTML & DOCX in 22 Indian languages + Hinglish. Zero LLM, zero cloud uploads, deterministic verified math." />
+  <meta property="og:title" content="Lipi Data Gen 4.5 — Zero-LLM Multilingual Document Intelligence" />
+  <meta property="og:description" content="Deterministic verified table math, nested JSON binding, conflict detection & offline extractive QA for Indian languages + English." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://lipi-data.pages.dev/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23f59e0b'/%3E%3Cstop offset='1' stop-color='%23f97316'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='50%25' y='56%25' text-anchor='middle' dominant-baseline='middle' font-size='36' font-weight='800' fill='%2305070c' font-family='sans-serif'%3E%E0%A4%B2%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #05070c;
-      --bg-2: #090d16;
-      --surface: rgba(13, 19, 32, 0.72);
-      --surface-solid: #0d1320;
-      --surface-hi: rgba(21, 30, 48, 0.86);
+      --bg: #04060b;
+      --bg-elev: #080c15;
+      --surface: rgba(12, 18, 30, 0.72);
+      --surface-hi: rgba(18, 26, 44, 0.88);
       --line: rgba(148, 163, 184, 0.14);
-      --line-hi: rgba(245, 158, 11, 0.42);
+      --line-hi: rgba(245, 158, 11, 0.44);
       --text: #f8fafc;
       --soft: #cbd5e1;
-      --muted: #8b9bb4;
+      --muted: #8898b2;
       --amber: #f59e0b;
       --amber-soft: #fde68a;
       --vermilion: #f97316;
@@ -30,8 +34,8 @@
       --sans: "Inter", "Noto Sans Devanagari", system-ui, sans-serif;
       --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
       --ease: cubic-bezier(0.16, 1, 0.3, 1);
-      --radius: 20px;
-      --max: 1160px;
+      --radius: 22px;
+      --max: 1180px;
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -45,192 +49,255 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Progress rail & ambient spotlight */
+    /* Ambient layers */
     .rail {
-      position: fixed; top: 0; left: 0; height: 2px; width: 100%; z-index: 300;
+      position: fixed; top: 0; left: 0; height: 2px; width: 100%; z-index: 400;
       background: linear-gradient(90deg, var(--amber), var(--vermilion), var(--cyan));
       transform-origin: 0 50%; transform: scaleX(0);
-      box-shadow: 0 0 14px rgba(245, 158, 11, 0.7);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.8);
+    }
+    #mesh {
+      position: fixed; inset: 0; width: 100%; height: 100%; z-index: -3;
+      pointer-events: none; opacity: 0.72;
     }
     .spotlight {
       position: fixed; inset: 0; z-index: -1; pointer-events: none;
-      background: radial-gradient(640px circle at var(--mx, 50%) var(--my, 20%), rgba(245, 158, 11, 0.08), transparent 60%);
-      transition: opacity 0.4s ease;
+      background: radial-gradient(680px circle at var(--mx, 50%) var(--my, 18%), rgba(245, 158, 11, 0.085), transparent 58%);
     }
     .bg-grid {
       position: fixed; inset: 0; z-index: -2; pointer-events: none;
       background-image:
-        linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
-      background-size: 56px 56px;
-      mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 20%, transparent 100%);
-      -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 20%, transparent 100%);
+        linear-gradient(rgba(148, 163, 184, 0.036) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.036) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, #000 20%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, #000 20%, transparent 100%);
     }
     .orb {
-      position: fixed; border-radius: 50%; filter: blur(110px); pointer-events: none; z-index: -3;
-      animation: floatOrb 22s var(--ease) infinite alternate;
+      position: fixed; border-radius: 50%; filter: blur(120px); pointer-events: none; z-index: -4;
+      animation: floatOrb 24s var(--ease) infinite alternate;
     }
-    .orb-a { width: 560px; height: 560px; top: -180px; left: -120px; background: rgba(245, 158, 11, 0.16); }
-    .orb-b { width: 520px; height: 520px; top: 18%; right: -160px; background: rgba(34, 211, 238, 0.14); animation-delay: -8s; }
-    .orb-c { width: 460px; height: 460px; bottom: -160px; left: 32%; background: rgba(16, 185, 129, 0.10); animation-delay: -14s; }
+    .orb-a { width: 580px; height: 580px; top: -220px; left: -140px; background: rgba(245, 158, 11, 0.16); }
+    .orb-b { width: 540px; height: 540px; top: 14%; right: -180px; background: rgba(34, 211, 238, 0.14); animation-delay: -9s; }
+    .orb-c { width: 500px; height: 500px; bottom: -200px; left: 30%; background: rgba(16, 185, 129, 0.10); animation-delay: -15s; }
     @keyframes floatOrb {
       from { transform: translate3d(0, 0, 0) scale(1); }
-      to { transform: translate3d(38px, 28px, 0) scale(1.08); }
+      to { transform: translate3d(42px, 32px, 0) scale(1.1); }
     }
 
-    /* Ambient floating Indic glyphs */
+    /* Grain overlay for editorial richness */
+    .grain {
+      position: fixed; inset: 0; pointer-events: none; z-index: 350; opacity: 0.028;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
     .glyphs { position: fixed; inset: 0; pointer-events: none; z-index: -1; overflow: hidden; }
     .glyph {
       position: absolute; font-family: "Noto Sans Devanagari", sans-serif; font-weight: 700;
       color: rgba(248, 250, 252, 0.032); user-select: none;
-      animation: glyphDrift 18s ease-in-out infinite alternate;
+      animation: glyphDrift 20s ease-in-out infinite alternate;
     }
     @keyframes glyphDrift {
       from { transform: translateY(0px) rotate(-2deg); }
-      to { transform: translateY(-24px) rotate(2deg); }
+      to { transform: translateY(-28px) rotate(2deg); }
     }
 
-    /* Layout & nav */
     .wrap { width: min(var(--max), 100% - 40px); margin: 0 auto; }
+
+    /* Glass nav */
     nav {
-      position: sticky; top: 14px; z-index: 200;
+      position: sticky; top: 14px; z-index: 250;
       margin: 14px auto 0; width: min(var(--max), 100% - 28px);
       display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 20px; border-radius: 999px;
-      background: rgba(9, 13, 22, 0.72);
+      padding: 11px 18px; border-radius: 999px;
+      background: rgba(7, 11, 20, 0.72);
       border: 1px solid var(--line);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      transition: border-color 0.3s ease, background 0.3s ease;
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
     }
-    nav:hover { border-color: rgba(148, 163, 184, 0.25); }
+    nav.scrolled { border-color: rgba(148, 163, 184, 0.24); box-shadow: 0 18px 46px -18px rgba(0, 0, 0, 0.85); }
     .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-family: var(--display); font-weight: 700; font-size: 1.05rem; letter-spacing: -0.02em; }
     .brand-mark {
-      width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+      width: 31px; height: 31px; border-radius: 10px; display: grid; place-items: center;
       background: linear-gradient(135deg, var(--amber), var(--vermilion));
-      color: #05070c; font-weight: 800; font-size: 0.95rem;
-      box-shadow: 0 0 22px rgba(245, 158, 11, 0.35);
+      color: #04060b; font-weight: 800; font-size: 1rem;
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.42);
     }
-    .brand .ver { font-family: var(--mono); font-size: 0.72rem; color: var(--cyan); background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.28); padding: 2px 8px; border-radius: 999px; }
+    .ver { font-family: var(--mono); font-size: 0.72rem; color: var(--cyan); background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.3); padding: 2px 9px; border-radius: 999px; }
     .nav-links { display: flex; align-items: center; gap: 24px; }
-    .nav-links a { color: var(--soft); text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: color 0.2s; }
+    .nav-links a { color: var(--soft); text-decoration: none; font-size: 0.89rem; font-weight: 500; transition: color 0.2s; }
     .nav-links a:hover { color: var(--amber-soft); }
     .nav-cta {
       display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 999px;
-      background: var(--text); color: #05070c; text-decoration: none; font-size: 0.85rem; font-weight: 700;
+      background: var(--text); color: #04060b; text-decoration: none; font-size: 0.84rem; font-weight: 700;
       transition: transform 0.25s var(--ease), box-shadow 0.25s ease;
     }
-    .nav-cta:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(248, 250, 252, 0.18); }
+    .nav-cta:hover { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(248, 250, 252, 0.2); }
 
     /* Hero */
-    .hero { padding: 86px 0 60px; text-align: center; position: relative; }
+    .hero { padding: 82px 0 54px; text-align: center; position: relative; }
     .pill {
       display: inline-flex; align-items: center; gap: 10px; padding: 6px 16px; border-radius: 999px;
-      background: rgba(13, 19, 32, 0.82); border: 1px solid rgba(245, 158, 11, 0.34);
-      font-family: var(--mono); font-size: 0.76rem; letter-spacing: 0.06em; color: var(--amber-soft);
-      margin-bottom: 28px;
+      background: rgba(12, 18, 30, 0.84); border: 1px solid rgba(245, 158, 11, 0.36);
+      font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; color: var(--amber-soft);
+      margin-bottom: 26px; backdrop-filter: blur(12px);
+      animation: fadeDown 0.8s var(--ease) both;
     }
-    .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); animation: ping 2s infinite; }
+    .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); animation: ping 2s infinite; }
     @keyframes ping {
       0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
-      70% { box-shadow: 0 0 0 9px rgba(16, 185, 129, 0); }
+      70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
       100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
     }
+    @keyframes fadeDown { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
     h1 {
-      font-family: var(--display); font-size: clamp(2.6rem, 6.2vw, 5.2rem); line-height: 1.03;
-      letter-spacing: -0.045em; font-weight: 700; max-width: 960px; margin: 0 auto 22px;
+      font-family: var(--display); font-size: clamp(2.65rem, 6.4vw, 5.45rem); line-height: 1.02;
+      letter-spacing: -0.046em; font-weight: 700; max-width: 990px; margin: 0 auto 22px;
+      animation: fadeUp 0.9s var(--ease) 0.06s both;
     }
     .grad {
-      background: linear-gradient(100deg, #fef3c7 0%, #f59e0b 38%, #f97316 62%, #22d3ee 100%);
+      background: linear-gradient(100deg, #fef3c7 0%, #f59e0b 32%, #f97316 58%, #22d3ee 100%);
+      background-size: 180% auto;
       -webkit-background-clip: text; background-clip: text; color: transparent;
+      animation: sheen 7s ease-in-out infinite alternate;
     }
-    .hero-sub { font-size: clamp(1.02rem, 1.8vw, 1.24rem); color: var(--soft); max-width: 720px; margin: 0 auto 34px; font-weight: 400; }
-    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; margin-bottom: 48px; }
+    @keyframes sheen { from { background-position: 0% center; } to { background-position: 100% center; } }
+
+    .hero-sub {
+      font-size: clamp(1.02rem, 1.8vw, 1.24rem); color: var(--soft); max-width: 730px; margin: 0 auto 34px;
+      animation: fadeUp 0.9s var(--ease) 0.14s both;
+    }
+    .hero-actions {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; margin-bottom: 48px;
+      animation: fadeUp 0.9s var(--ease) 0.22s both;
+    }
     .cmd-btn {
       display: inline-flex; align-items: center; gap: 12px; padding: 14px 22px; border-radius: 14px;
-      background: rgba(13, 19, 32, 0.9); border: 1px solid var(--line-hi);
+      background: rgba(12, 18, 30, 0.9); border: 1px solid var(--line-hi);
       color: var(--text); font-family: var(--mono); font-size: 0.94rem; cursor: pointer;
       transition: transform 0.25s var(--ease), border-color 0.25s ease, box-shadow 0.25s ease;
     }
-    .cmd-btn:hover { transform: translateY(-2px); border-color: var(--amber); box-shadow: 0 12px 34px rgba(245, 158, 11, 0.2); }
+    .cmd-btn:hover { transform: translateY(-2px); border-color: var(--amber); box-shadow: 0 14px 36px rgba(245, 158, 11, 0.22); }
     .cmd-btn .prompt { color: var(--amber); }
-    .cmd-btn .copy-tag { font-size: 0.72rem; color: var(--muted); border: 1px solid var(--line); padding: 2px 8px; border-radius: 6px; }
+    .cmd-btn .copy-tag { font-size: 0.7rem; color: var(--muted); border: 1px solid var(--line); padding: 2px 8px; border-radius: 6px; }
     .btn-primary {
       display: inline-flex; align-items: center; gap: 9px; padding: 14px 26px; border-radius: 14px;
       background: linear-gradient(135deg, var(--amber), var(--vermilion));
-      color: #05070c; font-weight: 700; font-size: 0.96rem; text-decoration: none;
-      box-shadow: 0 12px 30px rgba(245, 158, 11, 0.28);
+      color: #04060b; font-weight: 700; font-size: 0.96rem; text-decoration: none;
+      box-shadow: 0 14px 34px rgba(245, 158, 11, 0.3);
       transition: transform 0.25s var(--ease), box-shadow 0.25s ease;
     }
-    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 18px 40px rgba(249, 115, 22, 0.36); }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 20px 44px rgba(249, 115, 22, 0.42); }
     .btn-ghost {
       display: inline-flex; align-items: center; gap: 8px; padding: 14px 22px; border-radius: 14px;
       border: 1px solid var(--line); color: var(--soft); text-decoration: none; font-weight: 600; font-size: 0.95rem;
+      backdrop-filter: blur(10px);
       transition: border-color 0.25s ease, color 0.25s ease, transform 0.25s var(--ease);
     }
-    .btn-ghost:hover { border-color: rgba(248, 250, 252, 0.32); color: var(--text); transform: translateY(-2px); }
+    .btn-ghost:hover { border-color: rgba(248, 250, 252, 0.34); color: var(--text); transform: translateY(-2px); }
 
     /* Stat strip */
     .stats {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
-      max-width: 920px; margin: 0 auto;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; max-width: 940px; margin: 0 auto;
+      animation: fadeUp 0.9s var(--ease) 0.3s both;
     }
     .stat {
-      padding: 20px 18px; border-radius: 16px;
-      background: var(--surface); border: 1px solid var(--line);
-      backdrop-filter: blur(12px);
+      padding: 20px 18px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line);
+      backdrop-filter: blur(14px);
       transition: transform 0.3s var(--ease), border-color 0.3s ease;
     }
     .stat:hover { transform: translateY(-3px); border-color: var(--line-hi); }
-    .stat-num { font-family: var(--display); font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; color: var(--text); }
+    .stat-num { font-family: var(--display); font-size: 1.95rem; font-weight: 700; letter-spacing: -0.03em; }
     .stat-num.em { color: var(--emerald); }
     .stat-num.cy { color: var(--cyan); }
     .stat-num.am { color: var(--amber); }
     .stat-lbl { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
 
-    /* Section base & scroll reveal */
-    section { padding: 84px 0; }
-    .sec-head { text-align: center; max-width: 720px; margin: 0 auto 48px; }
-    .kicker { font-family: var(--mono); font-size: 0.76rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); margin-bottom: 12px; display: block; }
-    h2 { font-family: var(--display); font-size: clamp(1.9rem, 3.8vw, 3rem); letter-spacing: -0.035em; line-height: 1.1; margin-bottom: 14px; }
+    /* Script marquee */
+    .marquee {
+      margin-top: 48px; overflow: hidden; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+      mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    }
+    .marquee-track {
+      display: flex; gap: 38px; padding: 14px 0; width: max-content;
+      animation: scrollX 32s linear infinite;
+      font-family: var(--mono); font-size: 0.84rem; color: var(--muted);
+    }
+    .marquee-track span strong { color: var(--soft); font-weight: 600; margin-right: 6px; font-family: "Noto Sans Devanagari", var(--sans); }
+    @keyframes scrollX { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    /* Sections */
+    section { padding: 86px 0; }
+    .sec-head { text-align: center; max-width: 740px; margin: 0 auto 48px; }
+    .kicker { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--amber); margin-bottom: 12px; display: block; }
+    h2 { font-family: var(--display); font-size: clamp(1.95rem, 3.8vw, 3.1rem); letter-spacing: -0.036em; line-height: 1.08; margin-bottom: 14px; }
     .sec-head p { color: var(--muted); font-size: 1.04rem; }
-    .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.75s var(--ease), transform 0.75s var(--ease); }
+    .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.8s var(--ease), transform 0.8s var(--ease); }
     .reveal.in { opacity: 1; transform: translateY(0); }
 
-    /* Video theater */
+    /* Cinema launch reel theater */
     .theater {
-      position: relative; border-radius: 26px; padding: 10px;
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.35), rgba(34, 211, 238, 0.22), rgba(148, 163, 184, 0.12));
-      box-shadow: 0 36px 90px -24px rgba(0, 0, 0, 0.85);
+      position: relative; border-radius: 28px; padding: 10px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.4), rgba(34, 211, 238, 0.25), rgba(148, 163, 184, 0.14));
+      box-shadow: 0 42px 100px -28px rgba(0, 0, 0, 0.9);
     }
     .theater-inner {
-      position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: 18px; overflow: hidden;
-      background: radial-gradient(circle at 25% 25%, #11192e, #060912 72%);
-      display: grid; place-items: center;
+      position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: 20px; overflow: hidden;
+      background: radial-gradient(circle at 20% 25%, #111b30, #050811 72%);
     }
-    .theater video { width: 100%; height: 100%; object-fit: cover; display: none; }
+    .theater video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; z-index: 5; }
     .theater.has-video video { display: block; }
-    .theater.has-video .video-fallback { display: none; }
-    .video-fallback { text-align: center; padding: 36px; max-width: 640px; }
-    .cinema-ring {
-      width: 82px; height: 82px; border-radius: 50%; margin: 0 auto 20px; display: grid; place-items: center;
-      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.55);
-      box-shadow: 0 0 40px rgba(245, 158, 11, 0.25);
-      transition: transform 0.35s var(--ease);
+    .theater.has-video .reel { display: none; }
+
+    .reel { position: absolute; inset: 0; display: grid; place-items: center; padding: 36px; }
+    .reel-scene {
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 48px; opacity: 0; transform: scale(1.04); pointer-events: none;
+      transition: opacity 0.8s var(--ease), transform 1.1s var(--ease);
     }
-    .theater:hover .cinema-ring { transform: scale(1.08); }
-    .video-fallback h3 { font-family: var(--display); font-size: 1.55rem; margin-bottom: 10px; }
-    .video-fallback p { color: var(--muted); font-size: 0.94rem; margin-bottom: 18px; }
-    .video-chip { display: inline-flex; gap: 8px; align-items: center; font-family: var(--mono); font-size: 0.78rem; color: var(--cyan); background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.28); padding: 6px 14px; border-radius: 999px; }
+    .reel-scene.active { opacity: 1; transform: scale(1); pointer-events: auto; }
+    .reel-tag { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.14em; color: var(--amber); margin-bottom: 16px; padding: 5px 14px; border-radius: 999px; border: 1px solid rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.08); }
+    .reel-title { font-family: var(--display); font-size: clamp(1.5rem, 3.8vw, 3.1rem); font-weight: 700; letter-spacing: -0.035em; line-height: 1.08; max-width: 780px; margin-bottom: 18px; }
+    .reel-sub { font-size: clamp(0.9rem, 1.4vw, 1.08rem); color: var(--soft); max-width: 620px; }
+    .reel-card {
+      margin-top: 22px; padding: 16px 26px; border-radius: 16px;
+      background: rgba(5, 8, 17, 0.82); border: 1px solid var(--line);
+      font-family: var(--mono); font-size: clamp(0.82rem, 1.3vw, 1rem); color: var(--text);
+      display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.85);
+    }
+    .reel-em { color: #6ee7b7; font-weight: 700; }
+    .reel-am { color: #fde68a; font-weight: 700; }
+    .reel-cy { color: #67e8f9; font-weight: 700; }
+    .reel-controls {
+      position: absolute; left: 22px; right: 22px; bottom: 18px; z-index: 4;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .reel-play {
+      width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line);
+      background: rgba(5, 8, 17, 0.78); color: var(--text); cursor: pointer;
+      display: grid; place-items: center; font-size: 0.78rem; transition: border-color 0.2s, transform 0.2s;
+    }
+    .reel-play:hover { border-color: var(--amber); transform: scale(1.06); }
+    .reel-segs { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .reel-seg { height: 4px; border-radius: 999px; background: rgba(148, 163, 184, 0.22); overflow: hidden; cursor: pointer; }
+    .reel-seg i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--amber), var(--cyan)); border-radius: 999px; }
+    .reel-seg.done i { width: 100%; }
+    .reel-count { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); white-space: nowrap; }
 
     /* Interactive pipeline simulator */
     .sim {
       border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line);
       backdrop-filter: blur(18px); overflow: hidden;
-      box-shadow: 0 28px 80px -28px rgba(0, 0, 0, 0.8);
+      box-shadow: 0 30px 84px -30px rgba(0, 0, 0, 0.85);
     }
     .sim-bar {
       display: flex; flex-wrap: wrap; gap: 8px; padding: 18px 20px;
-      border-bottom: 1px solid var(--line); background: rgba(5, 7, 12, 0.5);
+      border-bottom: 1px solid var(--line); background: rgba(4, 6, 11, 0.55);
     }
     .sim-chip {
       padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line);
@@ -241,71 +308,89 @@
     .sim-chip.active { background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(249, 115, 22, 0.16)); border-color: var(--amber); color: var(--amber-soft); }
     .sim-body { padding: 26px; display: grid; gap: 22px; }
     .sim-query {
-      padding: 16px 20px; border-radius: 14px; background: rgba(5, 7, 12, 0.72); border: 1px solid var(--line);
+      padding: 16px 20px; border-radius: 14px; background: rgba(4, 6, 11, 0.74); border: 1px solid var(--line);
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .sim-query .qtext { font-size: 1.12rem; font-weight: 600; color: var(--text); }
-    .sim-query .qlang { font-family: var(--mono); font-size: 0.76rem; color: var(--cyan); padding: 3px 10px; border-radius: 999px; background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.26); }
+    .sim-query .qtext { font-size: 1.12rem; font-weight: 600; }
+    .sim-query .qlang { font-family: var(--mono); font-size: 0.76rem; color: var(--cyan); padding: 3px 10px; border-radius: 999px; background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.28); }
     .stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
     .stage {
-      padding: 16px; border-radius: 14px; background: rgba(5, 7, 12, 0.55); border: 1px solid var(--line);
-      opacity: 0.45; transform: translateY(6px);
-      transition: all 0.42s var(--ease);
+      padding: 16px; border-radius: 14px; background: rgba(4, 6, 11, 0.56); border: 1px solid var(--line);
+      opacity: 0.4; transform: translateY(8px);
+      transition: all 0.45s var(--ease);
     }
-    .stage.lit { opacity: 1; transform: translateY(0); border-color: rgba(245, 158, 11, 0.5); background: rgba(245, 158, 11, 0.06); }
+    .stage.lit { opacity: 1; transform: translateY(0); border-color: rgba(245, 158, 11, 0.52); background: rgba(245, 158, 11, 0.065); }
     .stage .s-num { font-family: var(--mono); font-size: 0.7rem; color: var(--amber); letter-spacing: 0.08em; }
     .stage .s-title { font-weight: 700; font-size: 0.92rem; margin: 4px 0; }
-    .stage .s-desc { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); }
+    .stage .s-desc { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
     .sim-out {
       padding: 22px 24px; border-radius: 16px;
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.09), rgba(5, 7, 12, 0.85));
-      border: 1px solid rgba(16, 185, 129, 0.35);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(4, 6, 11, 0.85));
+      border: 1px solid rgba(16, 185, 129, 0.36);
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
       transition: border-color 0.35s ease, background 0.35s ease;
     }
-    .sim-out.warn {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(5, 7, 12, 0.85));
-      border-color: rgba(245, 158, 11, 0.45);
-    }
-    .sim-out.ext {
-      background: linear-gradient(135deg, rgba(34, 211, 238, 0.1), rgba(5, 7, 12, 0.85));
-      border-color: rgba(34, 211, 238, 0.38);
-    }
+    .sim-out.warn { background: linear-gradient(135deg, rgba(245, 158, 11, 0.11), rgba(4, 6, 11, 0.85)); border-color: rgba(245, 158, 11, 0.46); }
+    .sim-out.ext { background: linear-gradient(135deg, rgba(34, 211, 238, 0.11), rgba(4, 6, 11, 0.85)); border-color: rgba(34, 211, 238, 0.4); }
     .ans-big { font-family: var(--display); font-size: clamp(1.35rem, 2.6vw, 2rem); font-weight: 700; letter-spacing: -0.02em; }
     .ans-meta { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
     .badge { font-family: var(--mono); font-size: 0.76rem; font-weight: 700; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
     .b-ver { color: #6ee7b7; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.45); }
-    .b-ext { color: #67e8f9; background: rgba(34, 211, 238, 0.15); border: 1px solid rgba(34, 211, 238, 0.4); }
+    .b-ext { color: #67e8f9; background: rgba(34, 211, 238, 0.15); border: 1px solid rgba(34, 211, 238, 0.42); }
     .b-flg { color: #fde68a; background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.45); }
 
-    /* Bento grid */
-    .bento { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    /* Interactive browser sandbox */
+    .sandbox {
+      margin-top: 22px; padding: 24px; border-radius: var(--radius);
+      background: rgba(8, 12, 21, 0.8); border: 1px dashed rgba(245, 158, 11, 0.34);
+    }
+    .sandbox-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .sandbox-head h3 { font-family: var(--display); font-size: 1.05rem; }
+    .sandbox-tag { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+    .sb-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-bottom: 12px; }
+    .sb-input {
+      width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line);
+      background: rgba(4, 6, 11, 0.86); color: var(--text); font-family: var(--sans); font-size: 0.94rem; outline: none;
+      transition: border-color 0.2s;
+    }
+    .sb-input:focus { border-color: var(--amber); }
+    .sb-btn {
+      padding: 12px 20px; border-radius: 12px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, var(--amber), var(--vermilion)); color: #04060b; font-weight: 700; font-size: 0.9rem;
+      transition: transform 0.2s var(--ease);
+    }
+    .sb-btn:hover { transform: translateY(-1px); }
+    .sb-out { font-family: var(--mono); font-size: 0.82rem; color: var(--soft); padding: 12px 14px; border-radius: 10px; background: rgba(4, 6, 11, 0.7); border: 1px solid var(--line); }
+
+    /* Bento with subtle 3D tilt */
+    .bento { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; perspective: 1200px; }
     .card {
-      padding: 26px; border-radius: var(--radius);
+      padding: 28px; border-radius: var(--radius);
       background: var(--surface); border: 1px solid var(--line);
-      backdrop-filter: blur(12px);
-      transition: transform 0.35s var(--ease), border-color 0.35s ease, background 0.35s ease;
+      backdrop-filter: blur(14px);
+      transform-style: preserve-3d;
+      transition: transform 0.22s ease-out, border-color 0.3s ease, background 0.3s ease;
     }
-    .card:hover { transform: translateY(-4px); border-color: var(--line-hi); background: var(--surface-hi); }
+    .card:hover { border-color: var(--line-hi); background: var(--surface-hi); }
     .card-ico {
-      width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+      width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center;
       margin-bottom: 16px; font-size: 1.25rem;
-      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3);
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.32);
     }
-    .card h3 { font-family: var(--display); font-size: 1.15rem; margin-bottom: 8px; letter-spacing: -0.02em; }
+    .card h3 { font-family: var(--display); font-size: 1.18rem; margin-bottom: 8px; letter-spacing: -0.02em; }
     .card p { font-size: 0.92rem; color: var(--muted); }
     .span-2 { grid-column: span 2; }
 
-    /* Benchmark explorer */
+    /* Benchmarks */
     .bench-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 28px; }
     .btab {
       padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line);
       background: var(--surface); color: var(--soft); font-family: var(--mono); font-size: 0.82rem;
       cursor: pointer; transition: all 0.25s var(--ease);
     }
-    .btab.active { background: var(--text); color: #05070c; border-color: var(--text); font-weight: 700; }
+    .btab.active { background: var(--text); color: #04060b; border-color: var(--text); font-weight: 700; }
     .bench-panel {
-      padding: 28px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line);
+      padding: 30px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line);
       backdrop-filter: blur(14px);
     }
     .bar-row { margin-bottom: 18px; }
@@ -317,45 +402,44 @@
     .fill {
       height: 100%; width: 0%; border-radius: 999px;
       background: linear-gradient(90deg, var(--amber), var(--cyan));
-      transition: width 0.85s var(--ease);
+      transition: width 0.9s var(--ease);
     }
     .fill.em { background: linear-gradient(90deg, #059669, #34d399); }
-    .bench-note { margin-top: 20px; font-size: 0.84rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+    .bench-note { margin-top: 22px; font-size: 0.84rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
 
-    /* Code tabs */
-    .code-box { border-radius: var(--radius); background: #070b14; border: 1px solid var(--line); overflow: hidden; }
-    .code-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--line); background: rgba(13, 19, 32, 0.7); }
+    /* Code box */
+    .code-box { border-radius: var(--radius); background: #060911; border: 1px solid var(--line); overflow: hidden; box-shadow: 0 26px 70px -28px rgba(0, 0, 0, 0.85); }
+    .code-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--line); background: rgba(12, 18, 30, 0.72); }
     .ctabs { display: flex; gap: 6px; flex-wrap: wrap; }
     .ctab { padding: 6px 12px; border-radius: 8px; border: none; background: transparent; color: var(--muted); font-family: var(--mono); font-size: 0.8rem; cursor: pointer; transition: all 0.2s; }
     .ctab.active { background: rgba(245, 158, 11, 0.16); color: var(--amber-soft); }
     .copy-btn { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--soft); font-family: var(--mono); font-size: 0.76rem; cursor: pointer; transition: all 0.2s; }
     .copy-btn:hover { border-color: var(--amber); color: var(--amber-soft); }
-    pre { padding: 22px 24px; overflow-x: auto; font-family: var(--mono); font-size: 0.88rem; line-height: 1.7; color: #e2e8f0; }
+    pre { padding: 22px 24px; overflow-x: auto; font-family: var(--mono); font-size: 0.88rem; line-height: 1.72; color: #e2e8f0; }
 
-    /* Limitations callout */
+    /* Limits */
     .limits {
       display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
       padding: 28px; border-radius: var(--radius);
-      background: rgba(13, 19, 32, 0.55); border: 1px solid var(--line);
+      background: rgba(12, 18, 30, 0.56); border: 1px solid var(--line);
     }
     .lim { display: flex; gap: 12px; font-size: 0.92rem; color: var(--soft); }
     .lim strong { color: var(--text); }
 
     /* Footer */
-    footer { padding: 48px 0 64px; border-top: 1px solid var(--line); text-align: center; color: var(--muted); font-size: 0.88rem; }
+    footer { padding: 48px 0 68px; border-top: 1px solid var(--line); text-align: center; color: var(--muted); font-size: 0.88rem; }
     footer a { color: var(--soft); text-decoration: none; margin: 0 10px; transition: color 0.2s; }
     footer a:hover { color: var(--amber-soft); }
 
-    /* Toast */
     .toast {
       position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
-      background: var(--text); color: #05070c; font-weight: 700; font-size: 0.85rem;
-      padding: 10px 20px; border-radius: 999px; opacity: 0; pointer-events: none;
-      transition: transform 0.35s var(--ease), opacity 0.35s ease; z-index: 400;
+      background: var(--text); color: #04060b; font-weight: 700; font-size: 0.85rem;
+      padding: 10px 22px; border-radius: 999px; opacity: 0; pointer-events: none;
+      transition: transform 0.35s var(--ease), opacity 0.35s ease; z-index: 450;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    @media (max-width: 860px) {
+    @media (max-width: 880px) {
       .stats, .stages { grid-template-columns: repeat(2, 1fr); }
       .bento { grid-template-columns: 1fr; }
       .span-2 { grid-column: auto; }
@@ -364,33 +448,39 @@
     }
     @media (max-width: 520px) {
       .stats, .stages { grid-template-columns: 1fr; }
-      .hero { padding-top: 56px; }
+      .sb-row { grid-template-columns: 1fr; }
+      .hero { padding-top: 52px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
   </style>
 </head>
 <body>
   <div class="rail" id="rail"></div>
+  <canvas id="mesh" aria-hidden="true"></canvas>
   <div class="orb orb-a"></div>
   <div class="orb orb-b"></div>
   <div class="orb orb-c"></div>
   <div class="bg-grid"></div>
   <div class="spotlight" id="spotlight"></div>
+  <div class="grain" aria-hidden="true"></div>
   <div class="glyphs" aria-hidden="true">
-    <span class="glyph" style="top:12%;left:6%;font-size:6rem;">लिपि</span>
-    <span class="glyph" style="top:24%;right:8%;font-size:4.6rem;animation-delay:-5s;">மொழி</span>
+    <span class="glyph" style="top:12%;left:5%;font-size:6.2rem;">लिपि</span>
+    <span class="glyph" style="top:24%;right:7%;font-size:4.8rem;animation-delay:-5s;">மொழி</span>
     <span class="glyph" style="top:56%;left:4%;font-size:4.2rem;animation-delay:-9s;">তথ্য</span>
-    <span class="glyph" style="top:68%;right:6%;font-size:4.4rem;animation-delay:-12s;">తెలుగు</span>
-    <span class="glyph" style="top:84%;left:18%;font-size:3.6rem;animation-delay:-3s;">ಕನ್ನಡ</span>
+    <span class="glyph" style="top:68%;right:6%;font-size:4.5rem;animation-delay:-12s;">తెలుగు</span>
+    <span class="glyph" style="top:84%;left:16%;font-size:3.8rem;animation-delay:-3s;">ಕನ್ನಡ</span>
   </div>
 
-  <nav>
+  <nav id="nav">
     <a class="brand" href="#">
       <span class="brand-mark">ल</span>
       <span>Lipi Data</span>
       <span class="ver">Gen 4.5</span>
     </a>
     <div class="nav-links">
-      <a href="#video">Film</a>
+      <a href="#video">Launch Reel</a>
       <a href="#demo">Simulator</a>
       <a href="#architecture">Architecture</a>
       <a href="#benchmarks">Benchmarks</a>
@@ -411,36 +501,107 @@
         <button class="cmd-btn" data-copy="pip install lipi-data">
           <span class="prompt">$</span><span>pip install lipi-data</span><span class="copy-tag">COPY</span>
         </button>
-        <a class="btn-primary" href="#demo">Try Live Simulator →</a>
+        <a class="btn-primary" href="#video">Watch Launch Reel →</a>
         <a class="btn-ghost" href="#benchmarks">View Benchmarks</a>
       </div>
       <div class="stats">
         <div class="stat"><div class="stat-num em" data-count="0">0</div><div class="stat-lbl">Runtime network calls</div></div>
         <div class="stat"><div class="stat-num em" data-count="0">0</div><div class="stat-lbl">Real verified errors (blind100)</div></div>
         <div class="stat"><div class="stat-num cy"><span data-count="83">83</span> ms</div><div class="stat-lbl">Median CPU query latency</div></div>
-        <div class="stat"><div class="stat-num am">352/352</div><div class="stat-lbl">Offline pytest suite passing</div></div>
+        <div class="stat"><div class="stat-num am">351/351</div><div class="stat-lbl">Offline code tests passing</div></div>
+      </div>
+      <div class="marquee" aria-label="Supported languages and formats">
+        <div class="marquee-track">
+          <span><strong>हिन्दी</strong> Hindi</span>
+          <span><strong>Hinglish</strong> Code-Mix</span>
+          <span><strong>বাংলা</strong> Bengali</span>
+          <span><strong>தமிழ்</strong> Tamil</span>
+          <span><strong>తెలుగు</strong> Telugu</span>
+          <span><strong>मराठी</strong> Marathi</span>
+          <span><strong>ગુજરાતી</strong> Gujarati</span>
+          <span><strong>ಕನ್ನಡ</strong> Kannada</span>
+          <span><strong>മലയാളം</strong> Malayalam</span>
+          <span><strong>ਪੰਜਾਬੀ</strong> Punjabi</span>
+          <span><strong>PDF</strong> 2-Column</span>
+          <span><strong>XLSX</strong> Coordinates</span>
+          <span><strong>CSV / TSV</strong> Ledgers</span>
+          <span><strong>JSON</strong> Nested Paths</span>
+          <span><strong>HTML</strong> Wiki Tables</span>
+          <span><strong>DOCX / TXT</strong> Prose</span>
+          <span><strong>हिन्दी</strong> Hindi</span>
+          <span><strong>Hinglish</strong> Code-Mix</span>
+          <span><strong>বাংলা</strong> Bengali</span>
+          <span><strong>தமிழ்</strong> Tamil</span>
+          <span><strong>తెలుగు</strong> Telugu</span>
+          <span><strong>मराठी</strong> Marathi</span>
+          <span><strong>ગુજરાતી</strong> Gujarati</span>
+          <span><strong>ಕನ್ನಡ</strong> Kannada</span>
+          <span><strong>മലയാളം</strong> Malayalam</span>
+          <span><strong>ਪੰਜਾਬੀ</strong> Punjabi</span>
+          <span><strong>PDF</strong> 2-Column</span>
+          <span><strong>XLSX</strong> Coordinates</span>
+          <span><strong>CSV / TSV</strong> Ledgers</span>
+          <span><strong>JSON</strong> Nested Paths</span>
+          <span><strong>HTML</strong> Wiki Tables</span>
+          <span><strong>DOCX / TXT</strong> Prose</span>
+        </div>
       </div>
     </header>
 
-    <!-- Video Showcase -->
+    <!-- Animated Launch Reel Theater (auto-upgrades if web/demo.mp4 is added) -->
     <section id="video" class="reveal">
       <div class="sec-head">
         <span class="kicker">Launch Film</span>
-        <h2>See Gen 4.5 in 40 seconds</h2>
-        <p>Drop your generated demo video as <code>web/demo.mp4</code> and this theater automatically switches to live playback.</p>
+        <h2>Gen 4.5 in 30 seconds</h2>
+        <p>Live interactive launch reel — drop a rendered <code>demo.mp4</code> next to <code>index.html</code> anytime to swap in full 4K video.</p>
       </div>
       <div class="theater" id="theater">
         <div class="theater-inner">
-          <video id="demoVideo" controls playsinline preload="metadata" poster="">
+          <video id="demoVideo" controls playsinline preload="metadata">
             <source src="demo.mp4" type="video/mp4" />
           </video>
-          <div class="video-fallback">
-            <div class="cinema-ring">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="#f59e0b"><path d="M8 5v14l11-7z"/></svg>
+          <div class="reel" id="reel">
+            <div class="reel-scene active">
+              <span class="reel-tag">SCENE 01 / THE PROBLEM</span>
+              <div class="reel-title">Messy PDFs, multi-currency ledgers &amp; Indic queries break ordinary RAG.</div>
+              <div class="reel-sub">Quantized LLMs guess numbers. Cloud APIs leak documents. Lipi Data Gen 4.5 runs 100% locally on CPU.</div>
+              <div class="reel-card"><span>PDF</span>·<span>XLSX</span>·<span>CSV</span>·<span>JSON</span>·<span>HTML</span><span class="reel-em">→ 0 NETWORK CALLS</span></div>
             </div>
-            <h3>Demo Film Slot Ready</h3>
-            <p>Add <code>demo.mp4</code> alongside <code>index.html</code> (or swap the <code>&lt;source src&gt;</code> URL) to embed your Lipi Data Gen 4.5 launch reel right here.</p>
-            <span class="video-chip">16:9 • 1080p • autoplay-safe • poster ready</span>
+            <div class="reel-scene">
+              <span class="reel-tag">SCENE 02 / CROSS-SCRIPT</span>
+              <div class="reel-title">Ask in Hindi. Answer straight from an English PDF.</div>
+              <div class="reel-sub"><code>lipi-lid</code> + <code>multilingual-e5-small</code> bridge scripts locally — zero translation API.</div>
+              <div class="reel-card"><span>"BERT-Base में कितने पैरामीटर हैं?"</span><span class="reel-cy">→ 110M</span></div>
+            </div>
+            <div class="reel-scene">
+              <span class="reel-tag">SCENE 03 / VERIFIED MATH</span>
+              <div class="reel-title">Exact cell traces. Zero fabricated sums.</div>
+              <div class="reel-sub">Mixed USD/INR ledgers lock cleanly instead of adding dollars to rupees. Numeric measure columns block bogus row counts.</div>
+              <div class="reel-card"><span class="reel-am">$2,400 + ₹90,000 → REFUSED</span><span>|</span><span class="reel-em">Europe rows → 4 ✓</span></div>
+            </div>
+            <div class="reel-scene">
+              <span class="reel-tag">SCENE 04 / CONFLICT GATE</span>
+              <div class="reel-title">When sources disagree, both are cited.</div>
+              <div class="reel-sub"><strong>6/6</strong> conflicts flagged with zero wrong direct answers. <strong>4/4</strong> agreeing reordered logs pass cleanly.</div>
+              <div class="reel-card"><span>dispatch_alpha.csv ≠ dispatch_beta.tsv</span><span class="reel-am">→ CONFLICT FLAGGED</span></div>
+            </div>
+            <div class="reel-scene">
+              <span class="reel-tag">SCENE 05 / ONE UNIFIED PACKAGE</span>
+              <div class="reel-title"><span class="grad">Lipi Data Gen 4.5</span></div>
+              <div class="reel-sub">Former <code>mini</code> &amp; <code>turbo</code> retired into one Apache-2.0 engine.</div>
+              <div class="reel-card"><span class="reel-am">$ pip install lipi-data</span><span>|</span><span class="reel-cy">83 ms median</span></div>
+            </div>
+            <div class="reel-controls">
+              <button class="reel-play" id="reelToggle" aria-label="Pause or play launch reel">❚❚</button>
+              <div class="reel-segs" id="reelSegs">
+                <div class="reel-seg" data-i="0"><i></i></div>
+                <div class="reel-seg" data-i="1"><i></i></div>
+                <div class="reel-seg" data-i="2"><i></i></div>
+                <div class="reel-seg" data-i="3"><i></i></div>
+                <div class="reel-seg" data-i="4"><i></i></div>
+              </div>
+              <span class="reel-count" id="reelCount">01 / 05</span>
+            </div>
           </div>
         </div>
       </div>
@@ -451,7 +612,7 @@
       <div class="sec-head">
         <span class="kicker">Interactive Trace</span>
         <h2>Watch how Gen 4.5 thinks</h2>
-        <p>Real queries and verified outputs from our offline benchmark runs — click any prompt to step through the safety pipeline.</p>
+        <p>Verified outputs from our offline benchmark runs — click any query to step through all 4 pipeline stages.</p>
       </div>
       <div class="sim">
         <div class="sim-bar" id="simBar"></div>
@@ -475,6 +636,19 @@
           </div>
         </div>
       </div>
+
+      <!-- Mini client-side table preview sandbox -->
+      <div class="sandbox">
+        <div class="sandbox-head">
+          <h3>⚡ Instant Table Query Preview (sample: <code>gapminder_2007_subset.csv</code>)</h3>
+          <span class="sandbox-tag">Client-side preview · full E5 + XLM-R runs locally in Python</span>
+        </div>
+        <div class="sb-row">
+          <input class="sb-input" id="sbInput" value="Count rows where Continent = Europe" placeholder="Try: Count rows where Continent = Asia | Max LifeExp | India GDP" />
+          <button class="sb-btn" id="sbRun">Run Check</button>
+        </div>
+        <div class="sb-out" id="sbOut">Ready — try "Count rows where Continent = Europe", "Count rows where Continent = Asia", "Max LifeExp", or "What is Japan LifeExp?"</div>
+      </div>
     </section>
 
     <!-- Architecture Bento -->
@@ -485,27 +659,27 @@
         <p>No fragile LLM prompts. Every file format passes through deterministic parsers and strict verification gates.</p>
       </div>
       <div class="bento">
-        <article class="card span-2">
+        <article class="card span-2 tilt">
           <div class="card-ico">∑</div>
           <h3>Deterministic Table Engine with Coordinates</h3>
           <p>Sums, averages, counts, min/max, and filtered lookups execute in Python with exact sheet, row, and column traces. Mixed currencies, uncached Excel formulas, summary rows, and unrelated measure columns (like counting <code>Transaction volume (in mn)</code> rows) are caught and refused — never fabricated.</p>
         </article>
-        <article class="card">
+        <article class="card tilt">
           <div class="card-ico">🌐</div>
           <h3>Cross-Script Without APIs</h3>
           <p><code>lipi-lid</code> + <code>multilingual-e5-small</code> + transliteration map Hindi, Hinglish, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, and Malayalam straight onto English docs.</p>
         </article>
-        <article class="card">
+        <article class="card tilt">
           <div class="card-ico">{}</div>
           <h3>Nested JSON Path Binder</h3>
           <p>Preserves root object fields and escaped nested paths alongside array tables. <strong>10/10</strong> strict on real nested GitHub API JSON (<code>sklearn_repo.json</code>).</p>
         </article>
-        <article class="card">
+        <article class="card tilt">
           <div class="card-ico">⚖</div>
           <h3>Conflict &amp; Agreement Gate</h3>
           <p>Detects contradictory sources with both documents cited (<strong>6/6</strong>) while cleanly answering agreeing reordered logs (<strong>4/4</strong>) instead of over-refusing.</p>
         </article>
-        <article class="card">
+        <article class="card tilt">
           <div class="card-ico">🔒</div>
           <h3>Air-Gapped by Construction</h3>
           <p><code>local_files_only=True</code>, <code>trust_remote_code=False</code>, safe <code>defusedxml</code> parsing, and zero <code>eval()</code>. Verified with socket &amp; DNS blocking.</p>
@@ -532,7 +706,7 @@
       </div>
     </section>
 
-    <!-- Quickstart Code -->
+    <!-- Quickstart -->
     <section id="install" class="reveal">
       <div class="sec-head">
         <span class="kicker">Get Started</span>
@@ -576,8 +750,8 @@
       <p>
         <a href="https://pypi.org/project/lipi-data/">PyPI</a>
         <a href="https://github.com/A35-777/lipi-data">GitHub</a>
+        <a href="https://github.com/A35-777/lipi-data/releases/tag/v4.5.0">Release v4.5.0</a>
         <a href="https://github.com/A35-777/lipi">lipi-lid</a>
-        <a href="https://github.com/A35-777/lipi-data/blob/main/RELEASE_NOTES.md">Release Notes</a>
       </p>
     </div>
   </footer>
@@ -585,40 +759,137 @@
   <div class="toast" id="toast">Copied!</div>
 
   <script>
-    // Scroll progress rail & mouse spotlight
+    // Progress rail, sticky nav & spotlight
     const rail = document.getElementById("rail");
+    const nav = document.getElementById("nav");
     const spot = document.getElementById("spotlight");
+    let pointer = { x: innerWidth / 2, y: innerHeight / 3 };
     addEventListener("scroll", () => {
       const h = document.documentElement;
       const pct = h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight);
       rail.style.transform = `scaleX(${Math.min(1, Math.max(0, pct))})`;
+      nav.classList.toggle("scrolled", h.scrollTop > 40);
     }, { passive: true });
     addEventListener("pointermove", (e) => {
+      pointer.x = e.clientX; pointer.y = e.clientY;
       spot.style.setProperty("--mx", e.clientX + "px");
       spot.style.setProperty("--my", e.clientY + "px");
     }, { passive: true });
 
-    // Check if demo.mp4 exists and activate live video automatically
+    // Subtle interactive constellation canvas
+    const canvas = document.getElementById("mesh");
+    const ctx = canvas.getContext("2d");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let nodes = [];
+    function resizeMesh() {
+      canvas.width = innerWidth;
+      canvas.height = innerHeight;
+      const count = Math.min(54, Math.floor((innerWidth * innerHeight) / 26000));
+      nodes = Array.from({ length: count }, (_, i) => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 0.28,
+        vy: (Math.random() - 0.5) * 0.28,
+        r: Math.random() * 1.6 + 0.8,
+        c: i % 3 === 0 ? "245,158,11" : (i % 3 === 1 ? "34,211,238" : "16,185,129")
+      }));
+    }
+    resizeMesh();
+    addEventListener("resize", resizeMesh, { passive: true });
+    if (!reduced) {
+      (function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i];
+          a.x += a.vx; a.y += a.vy;
+          if (a.x < 0 || a.x > canvas.width) a.vx *= -1;
+          if (a.y < 0 || a.y > canvas.height) a.vy *= -1;
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${a.c}, 0.45)`;
+          ctx.fill();
+          for (let j = i + 1; j < nodes.length; j++) {
+            const b = nodes[j];
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (d < 130) {
+              ctx.strokeStyle = `rgba(148,163,184,${(1 - d / 130) * 0.11})`;
+              ctx.lineWidth = 0.8;
+              ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            }
+          }
+          const pd = Math.hypot(a.x - pointer.x, a.y - pointer.y);
+          if (pd < 150) {
+            ctx.strokeStyle = `rgba(245,158,11,${(1 - pd / 150) * 0.28})`;
+            ctx.lineWidth = 0.9;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(pointer.x, pointer.y); ctx.stroke();
+          }
+        }
+        requestAnimationFrame(draw);
+      })();
+    }
+
+    // 3D tilt on bento cards
+    document.querySelectorAll(".tilt").forEach((card) => {
+      card.addEventListener("pointermove", (e) => {
+        const r = card.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - 0.5;
+        const py = (e.clientY - r.top) / r.height - 0.5;
+        card.style.transform = `rotateX(${(-py * 5).toFixed(2)}deg) rotateY(${(px * 6).toFixed(2)}deg) translateY(-4px)`;
+      });
+      card.addEventListener("pointerleave", () => { card.style.transform = ""; });
+    });
+
+    // Auto-switch to demo.mp4 if present
     const vid = document.getElementById("demoVideo");
     const theater = document.getElementById("theater");
     vid.addEventListener("loadeddata", () => theater.classList.add("has-video"));
 
-    // Toast & copy helper
+    // Interactive Launch Reel engine (5 scenes, 5.5s each)
+    const scenes = [...document.querySelectorAll(".reel-scene")];
+    const segs = [...document.querySelectorAll(".reel-seg")];
+    const reelCount = document.getElementById("reelCount");
+    const reelToggle = document.getElementById("reelToggle");
+    let sceneIdx = 0, playing = true, segStart = performance.now();
+    const SCENE_MS = 5200;
+    function setScene(i) {
+      sceneIdx = (i + scenes.length) % scenes.length;
+      segStart = performance.now();
+      scenes.forEach((s, k) => s.classList.toggle("active", k === sceneIdx));
+      segs.forEach((seg, k) => {
+        seg.classList.toggle("done", k < sceneIdx);
+        seg.querySelector("i").style.width = k < sceneIdx ? "100%" : "0%";
+      });
+      reelCount.textContent = `0${sceneIdx + 1} / 0${scenes.length}`;
+    }
+    segs.forEach((seg, i) => seg.addEventListener("click", () => setScene(i)));
+    reelToggle.addEventListener("click", () => {
+      playing = !playing;
+      reelToggle.textContent = playing ? "❚❚" : "▶";
+      if (playing) segStart = performance.now();
+    });
+    if (!reduced) {
+      (function reelTick(now) {
+        if (playing && !theater.classList.contains("has-video")) {
+          const pct = Math.min(1, (now - segStart) / SCENE_MS);
+          segs[sceneIdx].querySelector("i").style.width = (pct * 100) + "%";
+          if (pct >= 1) setScene(sceneIdx + 1);
+        }
+        requestAnimationFrame(reelTick);
+      })(segStart);
+    }
+
+    // Toast & copy
     const toast = document.getElementById("toast");
     let tt;
     function showToast(msg = "Copied!") {
-      toast.textContent = msg;
-      toast.classList.add("show");
-      clearTimeout(tt);
-      tt = setTimeout(() => toast.classList.remove("show"), 1600);
+      toast.textContent = msg; toast.classList.add("show");
+      clearTimeout(tt); tt = setTimeout(() => toast.classList.remove("show"), 1700);
     }
     document.querySelectorAll("[data-copy]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        navigator.clipboard.writeText(btn.dataset.copy).then(() => showToast("Copied: " + btn.dataset.copy));
-      });
+      btn.addEventListener("click", () => navigator.clipboard.writeText(btn.dataset.copy).then(() => showToast("Copied: " + btn.dataset.copy)));
     });
 
-    // Reveal observer + number counter
+    // Reveal observer
     const io = new IntersectionObserver((entries) => {
       entries.forEach((en) => {
         if (en.isIntersecting) {
@@ -627,103 +898,30 @@
           io.unobserve(en.target);
         }
       });
-    }, { threshold: 0.14 });
+    }, { threshold: 0.12 });
     document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 
-    // Smooth counter on load
+    // Hero counter
     document.querySelectorAll("[data-count]").forEach((el) => {
       const target = Number(el.dataset.count);
       if (target === 0) return;
-      let start = 0; const dur = 900; const t0 = performance.now();
+      const t0 = performance.now();
       (function tick(now) {
-        const p = Math.min(1, (now - t0) / dur);
-        el.textContent = Math.round(start + (target - start) * (1 - Math.pow(1 - p, 3)));
+        const p = Math.min(1, (now - t0) / 950);
+        el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
         if (p < 1) requestAnimationFrame(tick);
       })(t0);
     });
 
-    // Interactive pipeline simulator
+    // Pipeline simulator
     const SCENARIOS = [
-      {
-        label: "Verified CSV Count",
-        q: "Count rows where Continent = Europe",
-        lang: "EN · CSV Table",
-        s1: "en (Latin) · literal filter detected",
-        s2: "gapminder_2007_subset.csv · Hit@1",
-        s3: "intent=count · Continent='Europe'",
-        s4: "4 exact row matches verified",
-        ans: "4",
-        meta: "mode=count · verified=True · gapminder_2007_subset.csv · 29.6 ms",
-        badge: "VERIFIED CELL TRACE",
-        cls: "", bcls: "b-ver"
-      },
-      {
-        label: "UPI Volume Guard",
-        q: "How many annual transactions did UPI handle as of 2025?",
-        lang: "EN · HTML Wiki",
-        s1: "en (Latin) · year=2025 extracted",
-        s2: "upi_wiki.html · Hit@1 (prose + table)",
-        s3: "measure_hit guard skipped COUNT(*)",
-        s4: "XLM-R span grounded to prose",
-        ans: "over 250 billion",
-        meta: "mode=extractive · verified=False · upi_wiki.html · avoids bogus '1'",
-        badge: "EXTRACTIVE SPAN",
-        cls: "ext", bcls: "b-ext"
-      },
-      {
-        label: "Hindi → English",
-        q: "BERT-Base में कितने पैरामीटर हैं?",
-        lang: "HI (Devanagari) → EN PDF",
-        s1: "hi (Devanagari) · zero API translate",
-        s2: "E5 shared space · bert.pdf Hit@1",
-        s3: "cross-script anchor match",
-        s4: "verbatim span offset verified",
-        ans: "110M",
-        meta: "mode=extractive · offline CPU · 0 network calls",
-        badge: "CROSS-SCRIPT HIT",
-        cls: "ext", bcls: "b-ext"
-      },
-      {
-        label: "Mixed Currency Guard",
-        q: "Sum NetPayout where Branch = Surat",
-        lang: "EN · Messy Ledger",
-        s1: "en (Latin) · aggregate=sum",
-        s2: "march_ops_ledger.csv · Hit@1",
-        s3: "USD ($2,400) + INR (₹90,000) detected",
-        s4: "refused mixed-unit sum safely",
-        ans: "Abstained — conflicting currencies",
-        meta: "status=conflicting_evidence · never mixes $ and ₹",
-        badge: "SAFETY REFUSAL",
-        cls: "warn", bcls: "b-flg"
-      },
-      {
-        label: "Nested JSON",
-        q: "What is owner.login in sklearn_repo.json?",
-        lang: "EN · Nested GitHub JSON",
-        s1: "en (Latin) · escaped path lookup",
-        s2: "sklearn_repo.json · Hit@1",
-        s3: "object binder · key='owner.login'",
-        s4: "exact scalar path bound",
-        ans: "scikit-learn",
-        meta: "mode=object · 10/10 nested JSON suite",
-        badge: "OBJECT PATH",
-        cls: "ext", bcls: "b-ext"
-      },
-      {
-        label: "Conflict Flag",
-        q: "What is the dispatch count for Route R-7?",
-        lang: "EN · 2 Conflicting Docs",
-        s1: "en (Latin) · entity=R-7",
-        s2: "dispatch_alpha.csv & dispatch_beta.tsv",
-        s3: "values disagree across sources",
-        s4: "withheld direct answer, cited both",
-        ans: "Abstained — conflicting evidence",
-        meta: "status=conflicting_evidence · 6/6 conflicts flagged",
-        badge: "CONFLICT FLAGGED",
-        cls: "warn", bcls: "b-flg"
-      }
+      { label: "Verified CSV Count", q: "Count rows where Continent = Europe", lang: "EN · CSV Table", s1: "en (Latin) · literal filter", s2: "gapminder_2007_subset.csv · Hit@1", s3: "intent=count · Continent='Europe'", s4: "4 exact row matches verified", ans: "4", meta: "mode=count · verified=True · gapminder_2007_subset.csv · 29.6 ms", badge: "VERIFIED CELL TRACE", cls: "", bcls: "b-ver" },
+      { label: "UPI Volume Guard", q: "How many annual transactions did UPI handle as of 2025?", lang: "EN · HTML Wiki", s1: "en (Latin) · year=2025", s2: "upi_wiki.html · Hit@1 (prose+table)", s3: "measure_hit guard skipped COUNT(*)", s4: "XLM-R span grounded to prose", ans: "over 250 billion", meta: "mode=extractive · verified=False · avoids bogus '1'", badge: "EXTRACTIVE SPAN", cls: "ext", bcls: "b-ext" },
+      { label: "Hindi → English", q: "BERT-Base में कितने पैरामीटर हैं?", lang: "HI (Devanagari) → EN PDF", s1: "hi (Devanagari) · zero API translate", s2: "E5 shared space · bert.pdf Hit@1", s3: "cross-script anchor match", s4: "verbatim span offset verified", ans: "110M", meta: "mode=extractive · offline CPU · 0 network calls", badge: "CROSS-SCRIPT HIT", cls: "ext", bcls: "b-ext" },
+      { label: "Mixed Currency Guard", q: "Sum NetPayout where Branch = Surat", lang: "EN · Messy Ledger", s1: "en (Latin) · aggregate=sum", s2: "march_ops_ledger.csv · Hit@1", s3: "USD ($2,400) + INR (₹90,000)", s4: "refused mixed-unit sum safely", ans: "Abstained — conflicting currencies", meta: "status=conflicting_evidence · never mixes $ and ₹", badge: "SAFETY REFUSAL", cls: "warn", bcls: "b-flg" },
+      { label: "Nested JSON", q: "What is owner.login in sklearn_repo.json?", lang: "EN · Nested GitHub JSON", s1: "en (Latin) · escaped path", s2: "sklearn_repo.json · Hit@1", s3: "object binder · key='owner.login'", s4: "exact scalar path bound", ans: "scikit-learn", meta: "mode=object · 10/10 nested JSON suite", badge: "OBJECT PATH", cls: "ext", bcls: "b-ext" },
+      { label: "Conflict Flag", q: "What is the dispatch count for Route R-7?", lang: "EN · 2 Conflicting Docs", s1: "en (Latin) · entity=R-7", s2: "dispatch_alpha.csv & dispatch_beta.tsv", s3: "values disagree across sources", s4: "withheld direct answer, cited both", ans: "Abstained — conflicting evidence", meta: "status=conflicting_evidence · 6/6 conflicts flagged", badge: "CONFLICT FLAGGED", cls: "warn", bcls: "b-flg" }
     ];
-
     const simBar = document.getElementById("simBar");
     let timerIds = [];
     function selectScenario(idx) {
@@ -735,25 +933,68 @@
       ["st1","st2","st3","st4"].forEach((id, i) => document.getElementById(id).textContent = sc["s"+(i+1)]);
       const stageEls = document.querySelectorAll("#stages .stage");
       stageEls.forEach((el) => el.classList.remove("lit"));
-      stageEls.forEach((el, i) => {
-        timerIds.push(setTimeout(() => el.classList.add("lit"), 90 + i * 160));
-      });
+      stageEls.forEach((el, i) => timerIds.push(setTimeout(() => el.classList.add("lit"), 80 + i * 150)));
       const out = document.getElementById("simOut");
       out.className = "sim-out " + sc.cls;
       document.getElementById("simAns").textContent = sc.ans;
       document.getElementById("simMeta").textContent = sc.meta;
       const badge = document.getElementById("simBadge");
-      badge.textContent = sc.badge;
-      badge.className = "badge " + sc.bcls;
+      badge.textContent = sc.badge; badge.className = "badge " + sc.bcls;
     }
     SCENARIOS.forEach((sc, i) => {
       const b = document.createElement("button");
       b.className = "sim-chip" + (i === 0 ? " active" : "");
-      b.textContent = sc.label;
-      b.addEventListener("click", () => selectScenario(i));
+      b.textContent = sc.label; b.addEventListener("click", () => selectScenario(i));
       simBar.appendChild(b);
     });
     selectScenario(0);
+
+    // Client-side sample table preview
+    const ROWS = [
+      { c: "Australia", cont: "Oceania", pop: 20434176, life: 81.24, gdp: 34435.37 },
+      { c: "Brazil", cont: "Americas", pop: 190010647, life: 72.39, gdp: 9065.80 },
+      { c: "Canada", cont: "Americas", pop: 33390141, life: 80.65, gdp: 36319.24 },
+      { c: "China", cont: "Asia", pop: 1318683096, life: 72.96, gdp: 4959.11 },
+      { c: "France", cont: "Europe", pop: 61083916, life: 80.66, gdp: 30470.02 },
+      { c: "Germany", cont: "Europe", pop: 82400996, life: 79.41, gdp: 32170.37 },
+      { c: "India", cont: "Asia", pop: 1110396331, life: 64.70, gdp: 2452.21 },
+      { c: "Italy", cont: "Europe", pop: 58147733, life: 80.55, gdp: 28569.72 },
+      { c: "Japan", cont: "Asia", pop: 127467972, life: 82.60, gdp: 31656.07 },
+      { c: "Mexico", cont: "Americas", pop: 108700891, life: 76.20, gdp: 11977.57 },
+      { c: "United Kingdom", cont: "Europe", pop: 60776238, life: 79.43, gdp: 33203.26 },
+      { c: "United States", cont: "Americas", pop: 301139947, life: 78.24, gdp: 42951.65 }
+    ];
+    function runPreview() {
+      const q = document.getElementById("sbInput").value.trim().toLowerCase();
+      const out = document.getElementById("sbOut");
+      const mCont = q.match(/continent\s*=?\s*(europe|asia|americas|oceania)/);
+      if (mCont) {
+        const hit = ROWS.filter(r => r.cont.toLowerCase() === mCont[1]);
+        out.textContent = `VERIFIED ✓  answer = "${hit.length}"  |  matched rows: ${hit.map(h => h.c).join(", ")}`;
+        return;
+      }
+      if (/max.*life/.test(q)) {
+        const best = ROWS.reduce((a, b) => a.life > b.life ? a : b);
+        out.textContent = `VERIFIED ✓  answer = "${best.life}"  |  country = ${best.c}`;
+        return;
+      }
+      const country = ROWS.find(r => q.includes(r.c.toLowerCase()));
+      if (country && /gdp/.test(q)) {
+        out.textContent = `VERIFIED ✓  answer = "${country.gdp}"  |  ${country.c} (GDPPerCap)`;
+        return;
+      }
+      if (country && /life/.test(q)) {
+        out.textContent = `VERIFIED ✓  answer = "${country.life}"  |  ${country.c} (LifeExp)`;
+        return;
+      }
+      if (country && /pop/.test(q)) {
+        out.textContent = `VERIFIED ✓  answer = "${country.pop.toLocaleString()}"  |  ${country.c} (Population)`;
+        return;
+      }
+      out.textContent = `ABSTAINED (preview) — no deterministic rule matched "${q}". Run locally with pip install lipi-data for full E5 + XLM-R QA.`;
+    }
+    document.getElementById("sbRun").addEventListener("click", runPreview);
+    document.getElementById("sbInput").addEventListener("keydown", (e) => { if (e.key === "Enter") runPreview(); });
 
     // Benchmark explorer
     const BENCHES = {
@@ -804,7 +1045,6 @@
         note: "10 of 11 diffs vs v0.5.0 are verbatim word-form numerals ('six' vs '6') preserved to maintain original source offsets. Median CPU latency: 66.9 ms."
       }
     };
-
     let activeSuite = "blind100";
     function renderBench(suite) {
       activeSuite = suite;
@@ -824,8 +1064,7 @@
     document.querySelectorAll("#benchTabs .btab").forEach((b) => {
       b.addEventListener("click", () => {
         document.querySelectorAll("#benchTabs .btab").forEach((x) => x.classList.remove("active"));
-        b.classList.add("active");
-        renderBench(b.dataset.suite);
+        b.classList.add("active"); renderBench(b.dataset.suite);
       });
     });
 
@@ -869,14 +1108,10 @@ export TRANSFORMERS_OFFLINE=1`
     document.querySelectorAll("#codeTabs .ctab").forEach((b) => {
       b.addEventListener("click", () => {
         document.querySelectorAll("#codeTabs .ctab").forEach((x) => x.classList.remove("active"));
-        b.classList.add("active");
-        activeCode = b.dataset.code;
-        codePre.textContent = SNIPPETS[activeCode];
+        b.classList.add("active"); activeCode = b.dataset.code; codePre.textContent = SNIPPETS[activeCode];
       });
     });
-    document.getElementById("codeCopy").addEventListener("click", () => {
-      navigator.clipboard.writeText(SNIPPETS[activeCode]).then(() => showToast("Snippet copied!"));
-    });
+    document.getElementById("codeCopy").addEventListener("click", () => navigator.clipboard.writeText(SNIPPETS[activeCode]).then(() => showToast("Snippet copied!")));
   </script>
 </body>
 </html>
