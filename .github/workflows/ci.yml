@@ -31,8 +31,7 @@ jobs:
 
       - name: Verify package metadata & version
         run: |
-          python -c "import lipi_data; assert lipi_data.__version__ == '4.5.0'; print('lipi-data', lipi_data.__version__)"
-          lipi-data --help > /dev/null || lipi-data --help > NUL
+          python -c "import lipi_data, subprocess, sys; assert lipi_data.__version__ == '4.5.0'; subprocess.check_call([sys.executable, '-m', 'lipi_data', '--help'], stdout=subprocess.DEVNULL); print('lipi-data', lipi_data.__version__)"
 
       - name: Build wheel & sdist and verify with twine
         run: |
