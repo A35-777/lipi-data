@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Lipi Data Gen 4.5 — Offline Multilingual Document Intelligence">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#05070e"/>
+      <stop offset="52%" stop-color="#0a1020"/>
+      <stop offset="100%" stop-color="#110b19"/>
+    </linearGradient>
+    <radialGradient id="glowAmber" cx="18%" cy="28%" r="48%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowCyan" cx="84%" cy="62%" r="46%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowVermilion" cx="55%" cy="10%" r="36%">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="48%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+    <linearGradient id="lineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0"/>
+      <stop offset="30%" stop-color="#f59e0b" stop-opacity="0.9"/>
+      <stop offset="70%" stop-color="#22d3ee" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94a3b8" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+    <clipPath id="clip">
+      <rect width="1200" height="320" rx="20"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#clip)">
+    <rect width="1200" height="320" fill="url(#bg)"/>
+    <rect width="1200" height="320" fill="url(#grid)"/>
+    <rect width="1200" height="320" fill="url(#glowAmber)"/>
+    <rect width="1200" height="320" fill="url(#glowCyan)"/>
+    <rect width="1200" height="320" fill="url(#glowVermilion)"/>
+
+    <!-- Ambient Indic Script Watermarks -->
+    <g font-family="Noto Sans Devanagari, Nirmala UI, sans-serif" font-weight="700" fill="#f8fafc">
+      <text x="935" y="105" font-size="78" opacity="0.06">लिपि</text>
+      <text x="1030" y="198" font-size="56" opacity="0.05">மொழி</text>
+      <text x="875" y="265" font-size="52" opacity="0.05">তথ্য</text>
+      <text x="1075" y="280" font-size="44" opacity="0.045">తెలుగు</text>
+      <text x="795" y="168" font-size="42" opacity="0.04">ಕನ್ನಡ</text>
+    </g>
+
+    <!-- Data flow nodes -->
+    <g stroke="#22d3ee" stroke-opacity="0.22" stroke-width="1.2" fill="none">
+      <path d="M 800 88 C 880 88, 900 140, 990 140"/>
+      <path d="M 780 232 C 860 232, 910 185, 1020 185"/>
+    </g>
+
+    <!-- Status Pill -->
+    <g transform="translate(64, 54)">
+      <rect width="268" height="30" rx="15" fill="#0f172a" stroke="#f59e0b" stroke-opacity="0.45" stroke-width="1"/>
+      <circle cx="18" cy="15" r="4.5" fill="#34d399">
+        <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" repeatCount="indefinite"/>
+      </circle>
+      <text x="32" y="19.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#fde68a" letter-spacing="0.08em">GEN 4.5  •  OFFLINE  •  ZERO-LLM</text>
+    </g>
+
+    <!-- Main Title -->
+    <text x="64" y="156" font-family="Inter, Segoe UI, system-ui, -apple-system, sans-serif" font-size="76" font-weight="900" letter-spacing="-0.04em" fill="url(#titleGrad)">Lipi Data</text>
+    <text x="416" y="156" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24" font-weight="700" fill="#22d3ee" opacity="0.92">v4.5</text>
+
+    <!-- Subtitle -->
+    <text x="64" y="198" font-family="Inter, Segoe UI, system-ui, -apple-system, sans-serif" font-size="20" font-weight="500" fill="#cbd5e1">
+      Multilingual document intelligence, verified table math &amp; extractive QA.
+    </text>
+    <text x="64" y="226" font-family="Inter, Segoe UI, system-ui, -apple-system, sans-serif" font-size="16" fill="#94a3b8">
+      Ask PDFs, Excel, CSV, JSON, HTML &amp; DOCX in Indian languages + Hinglish — 100% locally on CPU.
+    </text>
+
+    <!-- Bottom Metric Strip -->
+    <g transform="translate(64, 256)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">
+      <text x="0" y="16" fill="#34d399" font-weight="700">0</text>
+      <text x="14" y="16" fill="#94a3b8">network calls</text>
+
+      <text x="132" y="16" fill="#34d399" font-weight="700">0</text>
+      <text x="146" y="16" fill="#94a3b8">real verified errors</text>
+
+      <text x="318" y="16" fill="#22d3ee" font-weight="700">83 ms</text>
+      <text x="366" y="16" fill="#94a3b8">median CPU latency</text>
+
+      <text x="524" y="16" fill="#f59e0b" font-weight="700">352/352</text>
+      <text x="588" y="16" fill="#94a3b8">offline tests</text>
+    </g>
+
+    <!-- Accent rail -->
+    <rect x="64" y="294" width="1072" height="2" rx="1" fill="url(#lineGrad)"/>
+    <rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="19.25" fill="none" stroke="#94a3b8" stroke-opacity="0.18" stroke-width="1.5"/>
+  </g>
+</svg>

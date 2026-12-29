@@ -1,0 +1,20 @@
+{
+  "format": "lipi-data-index",
+  "format_version": 3,
+  "package_version": "0.3.0",
+  "embedder": "intfloat/multilingual-e5-small",
+  "dimension": 384,
+  "num_chunks": 54,
+  "chunk_size": 500,
+  "chunk_overlap": 100,
+  "lexical_weight": 0.1,
+  "features": [
+    "pdf-tables",
+    "page-citations",
+    "source-links",
+    "correction-priority",
+    "extractive-answers",
+    "exact-highlights"
+  ],
+  "saved_at": "2026-12-27T07:44:44+00:00"
+}

@@ -1,26 +1,23 @@
 # Contributing to Lipi Data
 
-Thank you for contributing to Lipi Data!
+Thank you for helping improve offline multilingual document intelligence!
 
 ## Development Setup
 
 ```bash
 git clone https://github.com/A35-777/lipi-data.git
 cd lipi-data
-pip install -e ./packages/lipi-data-mini -e ./packages/lipi-data -e ./packages/lipi-data-turbo
+python -m pip install -e ".[dev]"
 ```
 
-## Running Tests
+## Guidelines
 
-All tests run 100% offline with zero LLM or network dependencies:
-
-```bash
-python tests/test_gen4_suite.py
-python tests/test_heldout_and_adversarial.py
-```
-
-## Architectural Rules
-
-1. **Zero LLM / Offline Core:** Do not introduce generative LLM calls or mandatory cloud APIs.
-2. **Evidence-Grounded Answers:** Every answer must trace directly to retrieved source documents or verified deterministic table calculations, and unanswerable queries must abstain cleanly.
-3. **Preserve Compatibility:** Keep public APIs (`LipiDataMini`, `LipiData`, `LipiDataTurbo`) and import paths intact across releases.
+1. **Zero network at runtime:** Any retrieval, ingestion, table, or QA code must pass with socket/DNS disabled (`local_files_only=True`).
+2. **Never trade honesty for accuracy:** Prefer explicit abstention (`insufficient_evidence`, `ambiguous_question`, `conflicting_evidence`, `unsupported_operation`) over guessing.
+3. **No benchmark hardcoding:** Fix structural classes of bugs, not specific query strings or document names.
+4. **Run checks before opening a PR:**
+   ```bash
+   pytest -q
+   python -m build
+   twine check dist/*
+   ```

@@ -1,0 +1,80 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lipi-data"
+version = "4.5.0"
+description = "Lipi Data Gen 4.5: offline, zero-LLM multilingual document retrieval, verified table calculations & extractive QA for 22 Indian languages + English, powered by lipi-lid and E5."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "READER_LICENSE.md", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "Arin Goel" }]
+keywords = [
+    "rag",
+    "retrieval",
+    "multilingual",
+    "indic",
+    "hindi",
+    "hinglish",
+    "lipi-lid",
+    "offline",
+    "embeddings",
+    "document-intelligence",
+    "table-qa",
+    "zero-llm",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing :: Linguistic",
+    "Topic :: Text Processing :: Indexing",
+]
+dependencies = [
+    "numpy>=1.24",
+    "lipi-lid>=2.0.0,<3",
+    "indic-transliteration>=2.3,<3",
+    "sentence-transformers>=3.0",
+    "transformers>=4.50,<6",
+    "torch>=2.1",
+    "safetensors>=0.4",
+    "pdfplumber>=0.11",
+    "defusedxml>=0.7",
+    "openpyxl>=3.1",
+    "python-docx>=1.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "build>=1", "twine>=5", "psutil>=5", "reportlab>=4"]
+desktop = ["pywebview>=5.0"]
+packaging = ["pyinstaller>=6.0", "pillow>=9"]
+
+[project.urls]
+Homepage = "https://lipi-data.pages.dev/"
+Repository = "https://github.com/A35-777/lipi-data"
+Documentation = "https://github.com/A35-777/lipi-data#readme"
+Issues = "https://github.com/A35-777/lipi-data/issues"
+Changelog = "https://github.com/A35-777/lipi-data/blob/main/RELEASE_NOTES.md"
+
+[project.scripts]
+lipi-data = "lipi_data.cli:main"
+lipi-data-desktop = "lipi_data.desktop:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = [
+    "ignore:codecs.open\\(\\) is deprecated:DeprecationWarning",
+    "ignore:type builtins.*multiple Py_tp_repr.*:DeprecationWarning",
+]

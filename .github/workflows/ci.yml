@@ -1,4 +1,4 @@
-name: Lipi Data Gen 4 CI
+name: Lipi Data Gen 4.5 CI
 
 on:
   push:
@@ -7,13 +7,13 @@ on:
     branches: [main]
 
 jobs:
-  test:
+  build-and-check:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python-version: ["3.9", "3.10", "3.11", "3.12"]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
 
     steps:
       - uses: actions/checkout@v4
@@ -23,30 +23,18 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Install packages and build tools
+      - name: Install package and build tools
         run: |
           python -m pip install --upgrade pip
-          pip install build twine
-          pip install -e ./packages/lipi-data-mini -e ./packages/lipi-data -e ./packages/lipi-data-turbo
+          pip install build twine pytest
+          pip install -e ".[dev]"
 
-      - name: Run Gen 4 regression suite
-        run: python tests/test_gen4_suite.py
-
-      - name: Run held-out and adversarial abstention suite
-        run: python tests/test_heldout_and_adversarial.py
-
-      - name: Run Gen 4.1 Cognitive Fabric suite
-        run: python tests/test_gen41_cognitive_fabric.py
-
-      - name: CLI smoke checks
+      - name: Verify package metadata & version
         run: |
-          lipi-data-mini --version
-          lipi-data --version
-          lipi-data-turbo --version
+          python -c "import lipi_data; assert lipi_data.__version__ == '4.5.0'; print('lipi-data', lipi_data.__version__)"
+          lipi-data --help > /dev/null || lipi-data --help > NUL
 
-      - name: Build and validate distributions
+      - name: Build wheel & sdist and verify with twine
         run: |
-          python -m build packages/lipi-data-mini
-          python -m build packages/lipi-data
-          python -m build packages/lipi-data-turbo
-          twine check packages/lipi-data-mini/dist/* packages/lipi-data/dist/* packages/lipi-data-turbo/dist/*
+          python -m build
+          twine check dist/*

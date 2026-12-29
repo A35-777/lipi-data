@@ -1,0 +1,5 @@
+include LICENSE READER_LICENSE.md THIRD_PARTY_NOTICES.md README.md RELEASE_NOTES.md
+recursive-include src/lipi_data *.py
+prune web
+prune assets
+prune dist
