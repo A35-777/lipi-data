@@ -230,7 +230,7 @@
     @keyframes scrollX { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
     /* Sections */
-    section { padding: 86px 0; }
+    section { padding: 86px 0; scroll-margin-top: 96px; }
     .sec-head { text-align: center; max-width: 740px; margin: 0 auto 48px; }
     .kicker { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--amber); margin-bottom: 12px; display: block; }
     h2 { font-family: var(--display); font-size: clamp(1.95rem, 3.8vw, 3.1rem); letter-spacing: -0.036em; line-height: 1.08; margin-bottom: 14px; }
@@ -248,9 +248,6 @@
       position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: 20px; overflow: hidden;
       background: radial-gradient(circle at 20% 25%, #111b30, #050811 72%);
     }
-    .theater video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; z-index: 5; }
-    .theater.has-video video { display: block; }
-    .theater.has-video .reel { display: none; }
 
     .reel { position: absolute; inset: 0; display: grid; place-items: center; padding: 36px; }
     .reel-scene {
@@ -480,7 +477,7 @@
       <span class="ver">Gen 4.5</span>
     </a>
     <div class="nav-links">
-      <a href="#video">Launch Reel</a>
+      <a href="#tour">Tour</a>
       <a href="#demo">Simulator</a>
       <a href="#architecture">Architecture</a>
       <a href="#benchmarks">Benchmarks</a>
@@ -501,7 +498,7 @@
         <button class="cmd-btn" data-copy="pip install lipi-data">
           <span class="prompt">$</span><span>pip install lipi-data</span><span class="copy-tag">COPY</span>
         </button>
-        <a class="btn-primary" href="#video">Watch Launch Reel →</a>
+        <a class="btn-primary" href="#tour">Take the 30s Tour →</a>
         <a class="btn-ghost" href="#benchmarks">View Benchmarks</a>
       </div>
       <div class="stats">
@@ -548,18 +545,15 @@
       </div>
     </header>
 
-    <!-- Animated Launch Reel Theater (auto-upgrades if web/demo.mp4 is added) -->
-    <section id="video" class="reveal">
+    <!-- Interactive 5-Scene Product Tour -->
+    <section id="tour" class="reveal">
       <div class="sec-head">
-        <span class="kicker">Launch Film</span>
+        <span class="kicker">Product Tour</span>
         <h2>Gen 4.5 in 30 seconds</h2>
-        <p>Live interactive launch reel — drop a rendered <code>demo.mp4</code> next to <code>index.html</code> anytime to swap in full 4K video.</p>
+        <p>Five quick slides showing how Lipi Data answers messy multilingual files without an LLM or cloud API.</p>
       </div>
       <div class="theater" id="theater">
         <div class="theater-inner">
-          <video id="demoVideo" controls playsinline preload="metadata">
-            <source src="demo.mp4" type="video/mp4" />
-          </video>
           <div class="reel" id="reel">
             <div class="reel-scene active">
               <span class="reel-tag">SCENE 01 / THE PROBLEM</span>
@@ -592,7 +586,7 @@
               <div class="reel-card"><span class="reel-am">$ pip install lipi-data</span><span>|</span><span class="reel-cy">83 ms median</span></div>
             </div>
             <div class="reel-controls">
-              <button class="reel-play" id="reelToggle" aria-label="Pause or play launch reel">❚❚</button>
+              <button class="reel-play" id="reelToggle" aria-label="Pause or play product tour">❚❚</button>
               <div class="reel-segs" id="reelSegs">
                 <div class="reel-seg" data-i="0"><i></i></div>
                 <div class="reel-seg" data-i="1"><i></i></div>
@@ -839,12 +833,7 @@
       card.addEventListener("pointerleave", () => { card.style.transform = ""; });
     });
 
-    // Auto-switch to demo.mp4 if present
-    const vid = document.getElementById("demoVideo");
-    const theater = document.getElementById("theater");
-    vid.addEventListener("loadeddata", () => theater.classList.add("has-video"));
-
-    // Interactive Launch Reel engine (5 scenes, 5.5s each)
+    // Interactive Product Tour (5 scenes, 5.2s each)
     const scenes = [...document.querySelectorAll(".reel-scene")];
     const segs = [...document.querySelectorAll(".reel-seg")];
     const reelCount = document.getElementById("reelCount");
@@ -869,7 +858,7 @@
     });
     if (!reduced) {
       (function reelTick(now) {
-        if (playing && !theater.classList.contains("has-video")) {
+        if (playing) {
           const pct = Math.min(1, (now - segStart) / SCENE_MS);
           segs[sceneIdx].querySelector("i").style.width = (pct * 100) + "%";
           if (pct >= 1) setScene(sceneIdx + 1);
