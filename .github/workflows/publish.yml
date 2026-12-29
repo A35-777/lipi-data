@@ -1,8 +1,9 @@
 name: Publish to PyPI
 
 on:
-  release:
-    types: [published]
+  # Run manually after configuring Trusted Publishing on pypi.org:
+  # https://pypi.org/manage/project/lipi-data/settings/publishing/
+  # (Owner: A35-777, Repo: lipi-data, Workflow: publish.yml, Environment: pypi)
   workflow_dispatch:
 
 permissions:
